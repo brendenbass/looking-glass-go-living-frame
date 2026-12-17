@@ -1,0 +1,13 @@
+The frame check decodes speedtest-wake-busy-x265-crf18.mp4, speedtest-wake-busy-vt-q80.mp4, speedtest-wake-busy-vt-q85.mp4, speedtest-weather-x265-crf18.mp4, speedtest-weather-vt-q80.mp4, speedtest-weather-vt-q85.mp4 on the Go's video chip and compares every frame with the Mac's decode.
+It needs the show STOPPED: a second decoder beside the playing show fails for lack of video memory (LESSONS.md). Someone must press the Go's back button so its menu shows; nothing on the Mac can stop the player.
+Steps: copy the clips and their frame lists to held/framecheck-<time>/ while the show plays; wait up to 1800 s for the show to be stopped; decode (about 4.6 frames a second for a 2880-wide clip); restart the menu so the show plays again (about 4 s); remove the folder.
+Mac decode: speedtest-wake-busy-x265-crf18.mp4 hevc 60 frames, speedtest-wake-busy-vt-q80.mp4 hevc 60 frames, speedtest-wake-busy-vt-q85.mp4 hevc 60 frames, speedtest-weather-x265-crf18.mp4 hevc 120 frames, speedtest-weather-vt-q80.mp4 hevc 120 frames, speedtest-weather-vt-q85.mp4 hevc 120 frames
+copied in 44.2 s, md5 checked on the Go. Now press the back button on the Go (the menu shows, the show stops). Waiting up to 1800 s…
+The show is stopped: checking…
+  speedtest-wake-busy-x265-crf18.mp4: Mac 60 frames, Go 60 frames, IDENTICAL (11 s)
+  speedtest-wake-busy-vt-q80.mp4: Mac 60 frames, Go 60 frames, IDENTICAL (11 s)
+  speedtest-wake-busy-vt-q85.mp4: Mac 60 frames, Go 60 frames, IDENTICAL (11 s)
+  speedtest-weather-x265-crf18.mp4: Mac 120 frames, Go 120 frames, IDENTICAL (21 s)
+  speedtest-weather-vt-q80.mp4: Mac 120 frames, Go 120 frames, IDENTICAL (20 s)
+  speedtest-weather-vt-q85.mp4: Mac 120 frames, Go 120 frames, IDENTICAL (21 s)
+The show is back: the menu restarted; the player ran after 1.9 s (0005 (H.265, the permanent build since 3 Dec))

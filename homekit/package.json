@@ -1,0 +1,23 @@
+{
+  "name": "living-frame-homekit",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "HomeKit service for the living frame: one accessory, an AI Mode switch, the Lively level and three read-only statuses.",
+  "engines": {
+    "node": ">=26.0.0"
+  },
+  "scripts": {
+    "start": "node src/main.ts",
+    "test": "vitest run",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "hap-nodejs": "0.14.3"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.6",
+    "typescript": "6.0.3",
+    "vitest": "5.1.0"
+  }
+}

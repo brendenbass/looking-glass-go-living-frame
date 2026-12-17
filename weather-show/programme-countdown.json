@@ -1,0 +1,27 @@
+{
+  "about": "Hologram programme (PLAN-show-structure.md, PLAN-countdown.md, PLAN-morning-programme.md): the countdown, the days to a date as one big number with a small Christmas tree under it, standing on the full beam's top on its axis (tree=beam), as three clips from and to Home 2. Since 6 Dec (the owner: 'too flat', then take 3): the number turns as the temperatures do (one turn in 14 s, easing in and out on the same curve), the tree, fuller and with lights all round, turns the other way (its star stays facing front), and a few slow snowflakes fall at three depths (snow=1; snowDepth=0.8: the back layer 0.8 cm behind the glass, the front 0.67 in front, the middle at it). 02-count-in: the number, the tree and the snow fade up (1.2 s, from 0.3 s into the clip), still, then ease into the turn. 03-count: one turn (loops); it starts and ends with the number and the tree facing front. 04-count-out: they ease to rest and fade away (1 s, ending 0.7 s before the clip ends); the beam never moves. Film with --no-cat, as programme-temps.json (--page adds count=<days>).",
+  "fps": 30,
+  "page": "weather=1&beam=full&turnS=14&puckX=0&puckZ=-1.3&count=21&tree=beam&snow=1&snowDepth=0.8",
+  "cycleFrames": 1260,
+  "prerollCycles": 1,
+  "cat": { "home": { "x": 1.485, "z": 0 }, "breathFrames": 420, "start": [], "events": [] },
+  "hologram": {
+    "kind": "programme",
+    "projector": "up",
+    "phaseFrame": 0,
+    "digitsOn": [429, 465],
+    "spin": { "from": 630, "turns": 1, "ease": 80, "mode": "spin" },
+    "digitsOff": [1209, 1239]
+  },
+  "clips": [
+    { "name": "01-home2", "from": 0, "to": 420, "repeat": 1 },
+    { "name": "02-count-in", "from": 420, "to": 630, "repeat": 1 },
+    { "name": "03-count", "from": 630, "to": 1050, "repeat": 2 },
+    { "name": "04-count-out", "from": 1050, "to": 1260, "repeat": 1 }
+  ],
+  "checks": [
+    { "at": 500, "what": "the countdown faded in, still, the number turned back and the tree the other way" },
+    { "at": 735, "what": "the number turned 90 degrees, edge-on; the tree 90 degrees the other way, its star facing front" },
+    { "at": 840, "what": "the number turned 180 degrees, its back" }
+  ]
+}

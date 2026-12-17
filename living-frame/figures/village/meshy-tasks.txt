@@ -1,0 +1,13 @@
+Image to 3D, 17 Dec 2026 from 10:55 EST: meshy-t2.5 smart topology, texture meshy-n1, GLB, 15 credits each. Balance before: [private].
+skier         [Meshy task id]  target 1800, pose a-pose
+house-red     [Meshy task id]  target 2000
+house-ochre   [Meshy task id]  target 2000
+house-blue    [Meshy task id]  target 2000
+church        [Meshy task id]  target 3000
+pine-slim     [Meshy task id]  target 1200
+pine-broad    [Meshy task id]  target 1500
+lamp          [Meshy task id]  target 500
+lift-station  [Meshy task id]  target 1200
+balloon       [Meshy task id]  target 2000
+lift-chair    [Meshy task id]  target 500
+climber       [Meshy task id]  target 1800, pose a-pose

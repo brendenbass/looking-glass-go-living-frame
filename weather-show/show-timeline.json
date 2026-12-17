@@ -1,0 +1,168 @@
+{
+  "about": "The weather show as one take (weather show, step 3). Frames at fps, counted from the start of one show cycle; the cycle repeats. The loop maker films it with: node loops/make-loop.mjs --timeline weather-show/show-timeline.json (see loops/README.md). The cat dozes at its home, the standard right spot with its front at the glass. It wakes; a small button rises beside its right front paw; it taps it and the button sinks. The cat gets up and walks round to the back to leave by the right wall; as it goes, the projector comes up beside it on its left (parked, clear of the cat) and shows only a small pulsing loading light. Once the cat is through the wall the projector glides to its own place under the number and the light expands into the full cone (02-wake ends there). The number scans in, turns once (the weather clip, which repeats), scans off; the light goes out and the projector sinks. The cat hops in through the left wall, walks home and curls up again.",
+  "fps": 30,
+  "page": "weather=1&button=1&hi=72&lo=51&wx=clear&turnS=14&puckX=0&puckZ=-1.3",
+  "cycleFrames": 2000,
+  "prerollCycles": 1,
+  "cat": {
+    "home": {
+      "x": 1.485,
+      "z": 0
+    },
+    "leaveZ": -5.2,
+    "breathFrames": 200,
+    "start": [
+      "curl_sleep"
+    ],
+    "events": [
+      {
+        "at": 216,
+        "play": "wake"
+      },
+      {
+        "at": 290,
+        "play": "tap"
+      },
+      {
+        "at": 400,
+        "play": "leave_right"
+      },
+      {
+        "at": 1492,
+        "play": "enter_left"
+      },
+      {
+        "at": 1550,
+        "play": "curl_sleep",
+        "afterIdle": 15
+      }
+    ]
+  },
+  "hologram": {
+    "buttonUp": [
+      236,
+      270
+    ],
+    "buttonDown": [
+      405,
+      435
+    ],
+    "park": {
+      "x": -1.9,
+      "z": -1.3
+    },
+    "rise": [
+      480,
+      540
+    ],
+    "loading": [
+      545,
+      585
+    ],
+    "glide": [
+      695,
+      735
+    ],
+    "expand": [
+      730,
+      775
+    ],
+    "digitsOn": [
+      800,
+      850
+    ],
+    "weatherOn": [
+      805,
+      880
+    ],
+    "spin": {
+      "from": 885,
+      "turns": 1,
+      "ease": 80
+    },
+    "digitsOff": [
+      1310,
+      1370
+    ],
+    "weatherOff": [
+      1310,
+      1385
+    ],
+    "close": [
+      1365,
+      1400
+    ],
+    "lightOff": [
+      1395,
+      1425
+    ],
+    "sink": [
+      1430,
+      1480
+    ]
+  },
+  "clips": [
+    {
+      "name": "01-sleep",
+      "from": 0,
+      "to": 200,
+      "repeat": 4
+    },
+    {
+      "name": "02-wake",
+      "from": 200,
+      "to": 795,
+      "repeat": 1
+    },
+    {
+      "name": "03-digits-on",
+      "from": 795,
+      "to": 885,
+      "repeat": 1
+    },
+    {
+      "name": "04-weather",
+      "from": 885,
+      "to": 1305,
+      "repeat": 2
+    },
+    {
+      "name": "05-digits-off",
+      "from": 1305,
+      "to": 1485,
+      "repeat": 1
+    },
+    {
+      "name": "06-return",
+      "from": 1485,
+      "to": 2000,
+      "repeat": 1
+    }
+  ],
+  "checks": [
+    {
+      "at": 352,
+      "what": "the press, the cat sitting at the glass"
+    },
+    {
+      "at": 515,
+      "what": "the cat setting off round the back, the projector rising beside it"
+    },
+    {
+      "at": 600,
+      "what": "the cat at the launch beside the risen projector with the loading light"
+    },
+    {
+      "at": 715,
+      "what": "no cat, the projector gliding to its place with the loading light"
+    },
+    {
+      "at": 782,
+      "what": "just after the light has expanded"
+    },
+    {
+      "at": 1000,
+      "what": "the number turning"
+    }
+  ]
+}

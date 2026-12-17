@@ -1,0 +1,2 @@
+#!/bin/sh
+exec ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -i /Users/you/.ssh/living_frame_go lkg@lkg.local "$@"

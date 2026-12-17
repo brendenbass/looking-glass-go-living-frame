@@ -1,0 +1,29 @@
+{
+  "about": "Hologram programme (PLAN-show-structure.md, PLAN-morning-programme.md): the temperatures, high and low together, as three clips from and to Home 2 (the projector up, its full beam open and steady, nothing shown). 01-home2 is one turn of Home 2 (it loops: a pause with the beam empty). 02-temps-in: 0.3 s after it starts the pair and the weather round it fade up inside the full beam (1.2 s), still, then it eases into its turn. 03-temps: one turn (loops). 04-temps-out: it eases to rest and fades away (1 s) 0.7 s before the clip ends; the beam never moves. Home 2 is at frames 0, 420 and 1260, where the hologram's clock is at the same point of its turn (phaseFrame + whole turns). Film with: node loops/make-loop.mjs --name <name> --views 66 --timeline weather-show/programme-temps.json --no-cat --hevc --x265-threads 10,2 --no-psnr --no-live-status (--page adds the day: hi, lo, wx).",
+  "fps": 30,
+  "page": "weather=1&beam=full&turnS=14&puckX=0&puckZ=-1.3&wx=clear&hi=81&lo=69&pair=A&mark=plain",
+  "cycleFrames": 1260,
+  "prerollCycles": 1,
+  "cat": { "home": { "x": 1.485, "z": 0 }, "breathFrames": 420, "start": [], "events": [] },
+  "hologram": {
+    "kind": "programme",
+    "projector": "up",
+    "phaseFrame": 0,
+    "digitsOn": [429, 465],
+    "weatherOn": [429, 465],
+    "spin": { "from": 630, "turns": 1, "ease": 80, "mode": "spin" },
+    "digitsOff": [1209, 1239],
+    "weatherOff": [1209, 1239]
+  },
+  "clips": [
+    { "name": "01-home2", "from": 0, "to": 420, "repeat": 1 },
+    { "name": "02-temps-in", "from": 420, "to": 630, "repeat": 1 },
+    { "name": "03-temps", "from": 630, "to": 1050, "repeat": 2 },
+    { "name": "04-temps-out", "from": 1050, "to": 1260, "repeat": 1 }
+  ],
+  "checks": [
+    { "at": 500, "what": "the pair faded in, still, turned back" },
+    { "at": 735, "what": "the pair turned 90 degrees, edge-on" },
+    { "at": 840, "what": "the pair turned 180 degrees, its back" }
+  ]
+}

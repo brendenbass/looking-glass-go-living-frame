@@ -1,0 +1,20 @@
+Will copy 10 files (195.5 MB) to the Go: 00a-x265-wake.mp4, 00a-x265-wake.mp4.json, 00b-vt-q80-wake.mp4, 00b-vt-q80-wake.mp4.json, 00c-vt-q85-wake.mp4, 00c-vt-q85-wake.mp4.json, 00d-x265-weather.mp4, 00d-x265-weather.mp4.json, 00e-vt-q85-weather.mp4, 00e-vt-q85-weather.mp4.json; hidden .part names, md5 checked on the Go, sidecars named first; then move them into media/ and restart the menu once (the show stops for about 4 s). They play in name order with the rest of media/.
+done: stage 0.5 s, copy 37.9 s (195.5 MB, 5.2 MB/s), check and move 6 s. the menu restarted; the player ran after 3.1 s (0005 (H.265, the permanent build since 3 Dec))
+Watching the player for 100 s (read only: the show plays on)…
+player pid 17216: 0005 (H.265, the permanent build since 3 Dec); playlist: 00a-x265-wake.mp4, 00b-vt-q80-wake.mp4, 00c-vt-q85-wake.mp4, 00d-x265-weather.mp4, 00e-vt-q85-weather.mp4, 01-projector-up.mp4, 02-temps-in.mp4, 03-temps-stay.mp4, 04-temps-out.mp4, 05-rain-in.mp4, 06-rain-stay.mp4, 07-rain-out.mp4, 08-countdown-in.mp4, 09-countdown-stay.mp4, 10-countdown-out.mp4, 11-projector-down.mp4, 12-mountain-arrive.mp4, 13-mountain-stay.mp4, 14-mountain-leave.mp4
+  00a-x265-wake.mp4 (index 0): 16.26 s (part of its play), drawing 29.3 frames a second, decoding 29.1
+  00a-x265-wake.mp4 (index 0): 0.37 s, drawing 23.2 frames a second, decoding 27.3
+  00b-vt-q80-wake.mp4 (index 1): 16.3 s, drawing 29 frames a second, decoding 28.8
+  00b-vt-q80-wake.mp4 (index 1): 0.2 s, drawing 17.9 frames a second, decoding 25.6
+  00c-vt-q85-wake.mp4 (index 2): 16.44 s, drawing 29 frames a second, decoding 28.9
+  00c-vt-q85-wake.mp4 (index 2): 0.17 s, drawing 26 frames a second, decoding 34.7
+  00d-x265-weather.mp4 (index 3): 16.19 s, drawing 29.5 frames a second, decoding 29.6
+  00d-x265-weather.mp4 (index 3): 0.18 s, drawing 33.1 frames a second, decoding 27.6
+  00e-vt-q85-weather.mp4 (index 4): 16.06 s, drawing 29.5 frames a second, decoding 29.5
+  00e-vt-q85-weather.mp4 (index 4): 0.17 s, drawing 29.6 frames a second, decoding 29.6
+  01-projector-up.mp4 (index 5): 6.84 s, drawing 29.8 frames a second, decoding 29.5
+  01-projector-up.mp4 (index 5): 0.17 s, a picture (no video open)
+  01-projector-up.mp4 (index 5): 0.18 s, drawing 27.6 frames a second, decoding 27.6
+  02-temps-in.mp4 (index 6): 6.86 s, drawing 29.5 frames a second, decoding 29.4
+  02-temps-in.mp4 (index 6): 0.17 s, drawing 26.6 frames a second, decoding 29.6
+  03-temps-stay.mp4 (index 7): 2.44 s (part of its play), drawing 30 frames a second, decoding 30

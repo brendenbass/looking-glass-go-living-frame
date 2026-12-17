@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="referrer" content="no-referrer" />
+    <title>Perception demo</title>
+    <link rel="stylesheet" href="/src/demo/demo.css" />
+  </head>
+  <body>
+    <header>
+      <h1>Living frame · camera perception</h1>
+      <p class="privacy" role="note">
+        <strong>Nothing is recorded and nothing leaves this page.</strong>
+        Camera frames and microphone sound are analysed in memory and dropped: only landmark numbers, a loudness level,
+        sound labels and (only if you switch it on) short on-device text are kept, and only in this tab. The microphone is
+        off until you tick it, and Stop releases it. The page sends no data anywhere; its only network traffic is downloading
+        the model files from Google (storage.googleapis.com) and the MediaPipe runtime (cdn.jsdelivr.net).
+      </p>
+    </header>
+
+    <section class="controls" aria-label="Controls">
+      <div class="row">
+        <label><input id="use-camera" type="checkbox" checked /> Camera</label>
+        <label title="Off by default. Nothing is heard unless this is ticked."><input id="use-mic" type="checkbox" /> Microphone</label>
+        <button id="start" type="button">Start</button>
+        <button id="stop" type="button" disabled>Stop</button>
+        <label>Camera <select id="camera"><option value="">Default camera</option></select></label>
+        <label>Resolution
+          <select id="resolution">
+            <option value="640x480">640 × 480</option>
+            <option value="1280x720" selected>1280 × 720</option>
+            <option value="1920x1080">1920 × 1080</option>
+          </select>
+        </label>
+        <label>Delegate
+          <select id="delegate">
+            <option value="GPU" selected>GPU</option>
+            <option value="CPU">CPU</option>
+          </select>
+        </label>
+        <label title="Display only. The analysis always uses the frames as the camera delivers them.">
+          <input id="mirror" type="checkbox" /> Mirror preview
+        </label>
+        <label title="Pauses the video element so no new frames arrive, as a frozen or unplugged camera would.">
+          <input id="freeze" type="checkbox" /> Freeze video (simulate a stalled camera)
+        </label>
+      </div>
+      <div class="row">
+        <label>Horizontal FOV <input id="fov" type="number" min="20" max="160" step="0.5" value="70" /> °</label>
+        <label title="Camera tilt above the display's centre line (positive = tilted up). Used for elevationDeg.">Tilt <input id="pitch" type="number" min="-60" max="60" step="0.5" value="0" /> °</label>
+        <label><input id="task-pose" type="checkbox" checked /> Pose</label>
+        <label>at <input id="hz-pose" type="number" min="1" max="30" step="1" value="12" /> /s</label>
+        <label><input id="task-gestures" type="checkbox" checked /> Gestures</label>
+        <label>at <input id="hz-gestures" type="number" min="1" max="30" step="1" value="6" /> /s</label>
+        <label><input id="task-faces" type="checkbox" checked /> Faces (when near)</label>
+        <label>at <input id="hz-faces" type="number" min="1" max="30" step="1" value="5" /> /s</label>
+      </div>
+      <p class="row">
+        <span>Pipeline: <span id="pipeline" class="pipeline off">off · not started</span></span>
+        <span class="hint">When the pipeline is not “ok”, an empty scene means nothing.</span>
+      </p>
+      <p id="status" class="status" aria-live="polite">Press “Start camera”. Your browser will ask for camera permission.</p>
+    </section>
+
+    <main>
+      <section class="stage" aria-label="Camera picture with landmarks">
+        <div class="video-wrap">
+          <video id="video" muted playsinline></video>
+          <canvas id="overlay"></canvas>
+        </div>
+        <p class="hint" id="orientation-hint">
+          Shown as the camera delivers it (not mirrored): when you step to <em>your</em> right you move to the
+          <em>left</em> of the picture, and <code>angleDeg</code> goes positive.
+        </p>
+      </section>
+
+      <section class="panel map-panel" aria-label="Top-down map">
+        <h2>Map (seen from above, display at the bottom)</h2>
+        <canvas id="map"></canvas>
+        <p class="hint">Your right is drawn on the right, as you see the screen. Rings every metre. The circled dot is the focus; a hollow dot is a person held through a brief dropout (coasting).</p>
+      </section>
+
+      <section class="panel audio-panel" aria-label="Microphone">
+        <h2>Microphone <span class="sub">(level and labels; the sound itself is never kept)</span></h2>
+        <div class="meter" aria-label="Level"><div id="meter-fill"></div></div>
+        <p class="row">
+          <span id="speaking" class="pill">not speaking</span>
+          <span id="silent" class="pill">silent: classifier idle</span>
+          <span id="audio-levels" class="hint">–</span>
+        </p>
+        <table id="label-scores" class="scores">
+          <tbody></tbody>
+        </table>
+        <p class="hint" id="top-classes">Top YAMNet classes: –</p>
+        <dl id="audio-stats" class="kv"></dl>
+        <div class="row">
+          <label title="Off by default. Uses Chrome's on-device recognition only; never the cloud mode.">
+            <input id="use-heard" type="checkbox" /> On-device speech to text (heard events)
+          </label>
+          <button id="install-speech" type="button" class="small" hidden>Install on-device speech (~60 MB, en-US)</button>
+        </div>
+        <p class="hint" id="heard-status">Speech to text is off.</p>
+      </section>
+
+      <section class="panel" aria-label="Viewer state">
+        <h2>ViewerState <span class="sub">(continuous, stays in the page)</span></h2>
+        <pre id="state">–</pre>
+      </section>
+
+      <section class="panel" aria-label="Events">
+        <h2>Events <span class="sub">(discrete, for the director)</span> <button id="clear-log" type="button" class="small">Clear</button></h2>
+        <ol id="events" class="events" reversed></ol>
+      </section>
+
+      <section class="panel" aria-label="Stats">
+        <h2>Stats</h2>
+        <table id="task-stats">
+          <thead>
+            <tr><th>Model</th><th>Status</th><th>Delegate</th><th>Target</th><th>Actual</th><th>Last ms</th><th>Avg ms</th><th>Max ms</th><th>Runs</th><th>Errors</th></tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+        <dl id="global-stats" class="kv"></dl>
+        <p id="task-errors" class="error"></p>
+      </section>
+
+      <section class="panel" aria-label="Field of view helper">
+        <h2>Measure the field of view</h2>
+        <p>
+          Stand back from a wall facing the camera. Put two objects at the left and right edges of the picture, both at the
+          same distance from the camera. Measure the distance between them and their distance from the camera.
+        </p>
+        <div class="row">
+          <label>Between them <input id="fov-width" type="number" min="0.1" step="0.01" value="2.8" /> m</label>
+          <label>From camera <input id="fov-dist" type="number" min="0.1" step="0.01" value="2.0" /> m</label>
+          <span>→ <strong id="fov-result">70.0</strong>°</span>
+          <button id="fov-apply" type="button" class="small">Use this FOV</button>
+        </div>
+      </section>
+
+      <section class="panel checklist" aria-label="Owner checklist">
+        <h2>Checklist</h2>
+        <ol>
+          <li>Turn macOS <em>Center Stage</em> off (Control Center → Video Effects); it crops and pans, which breaks the angle.</li>
+          <li>Start the camera. Pose should go <em>ready</em> within a few seconds and Actual should be near Target.</li>
+          <li>Walk into view: one <code>person_entered</code> with <code>count: 1</code>. Stand still for 8 s: one <code>person_lingering</code>.</li>
+          <li>Stand centred: <code>angleDeg</code> near 0. Step to <em>your</em> right: it goes positive and your dot moves right on the map.</li>
+          <li>At a measured 1 m and 2 m, <code>distanceM</code> should read within about 20% (it assumes adult shoulders).</li>
+          <li>Look at the screen: <code>facing: true</code>. Turn your head well away: it goes false.</li>
+          <li>Wave for a few seconds: exactly one <code>gesture: wave</code>. Hold a still open hand up: no wave. Thumbs-up: one <code>thumbs_up</code>.</li>
+          <li>Walk toward the screen from the back of the room: one <code>person_approaching</code>.</li>
+          <li>With two people, focus should not flip back and forth; it moves to whoever waves.</li>
+          <li>Leave: <code>person_left</code> about 2 s later, with <code>visitSeconds</code> close to how long you stood there. The pipeline stays <em>ok</em> (covering the lens is the same: the camera still works).</li>
+          <li>Step half out of view for a second: your entry shows <code>coasting: true</code> and a hollow dot, then recovers with the same id.</li>
+          <li>Tick “Freeze video”: within about 2 s the pipeline turns <em>stalled</em> (“no camera frames”) and appears in the log <em>before</em> the <code>person_left</code> lines. Untick: back to <em>ok</em>. Stop: <em>off</em>.</li>
+          <li>Crouch, then stand: <code>elevationDeg</code> goes down, then up (positive is above the lens; set Tilt if the camera is tilted).</li>
+          <li>Watch Max ms and “Inference ms per second”; try CPU vs GPU and lower rates to see the cost.</li>
+        </ol>
+        <h2>Microphone checklist</h2>
+        <ol>
+          <li>Tick Microphone (with or without Camera) and Start. The pipeline note should say “microphone running”.</li>
+          <li>Stay quiet for 10 s: the floor settles, the meter sits near zero, “silent: classifier idle” shows, Classifier runs stays flat, and no events appear.</li>
+          <li>Clap once: one <code>sound: clap</code> (not also <code>loud_noise</code>). Snap your fingers: <code>finger_snap</code> if YAMNet catches it (it often misses quiet snaps).</li>
+          <li>Laugh for several seconds: exactly one <code>sound: laughter</code>.</li>
+          <li>Whistle a tune: one <code>sound: whistle</code>.</li>
+          <li>Start talking after a quiet spell: one <code>sound: speech</code> and the speaking pill lights; keep talking with short pauses: no more speech events. Be quiet 5 s, talk again: one more.</li>
+          <li>Play a song: one <code>music</code> (and maybe one <code>singing</code>) for the whole song, and speaking stays off.</li>
+          <li>A sudden bang (drop a book, slam a door): one <code>sound: loud_noise</code> about 1.5 s later.</li>
+          <li>Turn on a fan or the extractor: after about 10 s the floor rises and the room reads silent again.</li>
+          <li>Untick Microphone or press Stop: the macOS microphone indicator goes off and the note says “microphone off”.</li>
+          <li>Optional: tick “On-device speech to text”. If Chrome says the pack is missing, press Install. Then, after a pause, say a short phrase: one <code>heard</code> event with the text. A long monologue gives none.</li>
+        </ol>
+      </section>
+    </main>
+
+    <script type="module" src="/src/demo/main.ts"></script>
+  </body>
+</html>

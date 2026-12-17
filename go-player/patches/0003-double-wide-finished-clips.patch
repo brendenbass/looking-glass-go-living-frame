@@ -1,0 +1,197 @@
+diff --git a/lkg-player/src/config.c b/lkg-player/src/config.c
+index a21fe65..717f3e8 100644
+--- a/lkg-player/src/config.c
++++ b/lkg-player/src/config.c
+@@ -254,6 +254,21 @@ static void config_read_repeat(const char *json, const char *json_path, MediaCon
+                 "(must be a whole number of at least 1)\n", json_path);
+ }
+ 
++/* "wide": 2 in a finished clip's sidecar: the video is twice the screen's width,
++   every screen column written twice, so that its half-width colour still has one
++   sample per screen column. 1 is the same as no key. */
++static void config_read_wide(const char *json, const char *json_path, MediaConfig *out)
++{
++    double value;
++    if (!json_key(json, "wide"))
++        return;
++    if (json_number(json, "wide", &value) && (value == 1 || value == 2))
++        out->quilt.wide = (int)value;
++    else
++        fprintf(stderr, "lkg-player: ignoring invalid wide in %s (must be 1 or 2)\n",
++                json_path);
++}
++
+ int config_load_media(const char *json_path, MediaConfig *out, Decoder *decoder,
+                       const char *calibration_path, const char *cache_dir,
+                       Renderer *progress_renderer, char *error, size_t error_size)
+@@ -279,10 +294,13 @@ int config_load_media(const char *json_path, MediaConfig *out, Decoder *decoder,
+             return -1;
+     }
+     /* No sidecar, or a sidecar saying "finished": true (a picture already made
+-       for this screen): play the media file as it is; only "repeat" is read. */
++       for this screen): play the media file as it is; only "repeat" and "wide"
++       are read. */
+     if (!json || (json_boolean(json, "finished", &flag) && flag)) {
+-        if (json)
++        if (json) {
+             config_read_repeat(json, json_path, out);
++            config_read_wide(json, json_path, out);
++        }
+         free(json);
+         out->plain = 1;
+         out->quilt.columns = 1;
+diff --git a/lkg-player/src/player.h b/lkg-player/src/player.h
+index 8f8f9ea..371d823 100644
+--- a/lkg-player/src/player.h
++++ b/lkg-player/src/player.h
+@@ -21,6 +21,7 @@ typedef struct {
+     int reverse_views;
+     int movie;
+     int clamp_edges;
++    int wide; /* video columns per screen column (2 for a double-wide finished clip); 0 = 1 */
+ } QuiltConfig;
+ 
+ typedef struct {
+diff --git a/lkg-player/src/renderer.c b/lkg-player/src/renderer.c
+index 4ad0d36..6e1d007 100644
+--- a/lkg-player/src/renderer.c
++++ b/lkg-player/src/renderer.c
+@@ -184,6 +184,12 @@ static void dma_images_destroy(Renderer *renderer);
+ static void overlay_disable(Renderer *renderer);
+ static void draw_pause_geometry(Renderer *renderer);
+ static void set_uniforms(Renderer *renderer);
++
++/* Video columns per screen column: 2 for a double-wide finished clip, else 1. */
++static int quilt_wide(const QuiltConfig *quilt)
++{
++    return quilt->wide > 1 ? quilt->wide : 1;
++}
+ static int wait_for_flip(Renderer *renderer, char *error, size_t error_size);
+ 
+ static const char *vertex_source =
+@@ -1461,7 +1467,14 @@ static void set_uniforms(Renderer *renderer)
+     for (i = 0; i < renderer->chunk_count; ++i)
+         glUniform1i(uniforms->chunk[i], i);
+     glUniform2f(uniforms->resolution, renderer->mode.hdisplay, renderer->mode.vdisplay);
+-    glUniform2f(uniforms->source_size, renderer->source_w, renderer->source_h);
++    /* Mode 4 maps screen pixels to video pixels by resolution / source size. For a
++       double-wide finished clip the width is given in screen columns (2880 / 2 = 1440),
++       so the whole width is used: each screen pixel samples the middle of its pair of
++       video columns, and its own sample of the half-width colour plane. */
++    glUniform2f(uniforms->source_size,
++                renderer->direct == 4 ? renderer->source_w / (float)quilt_wide(&renderer->quilt) :
++                                        renderer->source_w,
++                renderer->source_h);
+     glUniform2f(uniforms->tile_size, renderer->tile_w, renderer->tile_h);
+     glUniform1i(uniforms->columns, renderer->quilt.columns);
+     glUniform1i(uniforms->rows, renderer->quilt.rows);
+@@ -2127,7 +2140,7 @@ static int same_quilt(const QuiltConfig *a, const QuiltConfig *b)
+            a->position_y == b->position_y && a->focus == b->focus &&
+            a->stereo_disparity == b->stereo_disparity &&
+            a->reverse_views == b->reverse_views && a->movie == b->movie &&
+-           a->clamp_edges == b->clamp_edges;
++           a->clamp_edges == b->clamp_edges && quilt_wide(a) == quilt_wide(b);
+ }
+ 
+ int renderer_reconfigure(Renderer *renderer, int source_w, int source_h,
+@@ -2403,6 +2416,7 @@ static int overlay_draw(Renderer *renderer, Decoder *decoder,
+     uint64_t crop_x = 0, crop_y = 0;
+     uint64_t crop_w = decoder->nv12_width;
+     uint64_t crop_h = decoder->nv12_height;
++    uint64_t screen_w;
+     DmaCacheEntry *entry;
+     uint32_t fb;
+     int first = !renderer->overlay_active;
+@@ -2429,12 +2443,14 @@ static int overlay_draw(Renderer *renderer, Decoder *decoder,
+         overlay_disable(renderer);
+         return 0;
+     }
+-    if (crop_w * renderer->mode.vdisplay > crop_h * renderer->mode.hdisplay) {
+-        crop_w = crop_h * renderer->mode.hdisplay / renderer->mode.vdisplay;
++    /* A double-wide clip counts as half its width, so the plane squeezes it whole. */
++    screen_w = (uint64_t)renderer->mode.hdisplay * quilt_wide(&renderer->quilt);
++    if (crop_w * renderer->mode.vdisplay > crop_h * screen_w) {
++        crop_w = crop_h * screen_w / renderer->mode.vdisplay;
+         crop_w &= ~1ULL;
+         crop_x = ((decoder->nv12_width - crop_w) / 2) & ~1ULL;
+     } else {
+-        crop_h = crop_w * renderer->mode.vdisplay / renderer->mode.hdisplay;
++        crop_h = crop_w * renderer->mode.vdisplay / screen_w;
+         crop_h &= ~1ULL;
+         crop_y = ((decoder->nv12_height - crop_h) / 2) & ~1ULL;
+     }
+diff --git a/lkg-player/src/slideshow.c b/lkg-player/src/slideshow.c
+index e37a2b2..1aac2f6 100644
+--- a/lkg-player/src/slideshow.c
++++ b/lkg-player/src/slideshow.c
+@@ -487,10 +487,11 @@ static void current_clear(Current *current)
+ 
+ /* A video exactly the screen's height, and as wide as the screen or padded up to
+    the next multiple of 64 pixels like the Go's own prepared clips (1440 or 1472
+-   for 1440x2560), shown one video pixel per screen pixel. */
+-static int screen_sized_video(const Decoder *decoder, const Renderer *renderer)
++   for 1440x2560), shown one video pixel per screen pixel. A double-wide finished
++   clip ("wide": 2) is exactly twice the screen's width (2880 for 1440x2560). */
++static int screen_sized_video(const Decoder *decoder, const Renderer *renderer, int wide)
+ {
+-    int width = renderer_width(renderer);
++    int width = renderer_width(renderer) * wide;
+     int height = renderer_height(renderer);
+     return width > 0 && height > 0 && !decoder->rotated_90 && !decoder->stereo &&
+            decoder->height == height && decoder->width >= width &&
+@@ -506,6 +507,7 @@ static int current_load_plain(Current *current, Renderer *renderer, const MediaC
+         QuiltConfig plain;
+         int mode = 5;
+         int drawn;
++        int wide = media->quilt.wide > 1 ? media->quilt.wide : 1;
+         if (media->cached_path) {
+             if (decoder_probe_cached(&current->decoder, media->cached_path, error, error_size) != 0)
+                 return -1;
+@@ -525,18 +527,25 @@ static int current_load_plain(Current *current, Renderer *renderer, const MediaC
+         }
+         plain = media->quilt;
+         plain.aspect = (float)current->decoder.width / current->decoder.height;
++        plain.wide = 0;
+         /* A finished H.264 picture made for this screen (for example an interlaced
+            1440x2560 clip from a Mac) is drawn like a prepared clip: mode 4, the
+            graphics route, which keeps the last frame on screen at a change of clip.
+-           Mode 5, the video layer, is switched off between clips (a black gap). */
++           Mode 5, the video layer, is switched off between clips (a black gap).
++           With "wide": 2 the 2880-wide picture is squeezed onto the screen, each
++           screen pixel sampled at the middle of its pair of video columns. */
+         if (!media->cached_path && !current->decoder.hevc &&
+-            screen_sized_video(&current->decoder, renderer)) {
++            screen_sized_video(&current->decoder, renderer, wide)) {
+             QuiltConfig direct = {
+                 .columns = 1, .rows = 1, .views = 1,
+-                .aspect = 1440.0f / 2560.0f, .zoom = 1.0f
++                .aspect = 1440.0f / 2560.0f, .zoom = 1.0f, .wide = wide
+             };
+             plain = direct;
+             mode = 4;
++        } else if (wide > 1) {
++            fprintf(stderr, "lkg-player: %s is not %dx%d, so \"wide\" is ignored\n",
++                    current->decoder.path, renderer_width(renderer) * wide,
++                    renderer_height(renderer));
+         }
+         decoder_configure_nv12(&current->decoder);
+         if (renderer_reconfigure(renderer, current->decoder.width, current->decoder.height,
+@@ -557,6 +566,7 @@ static int current_load_plain(Current *current, Renderer *renderer, const MediaC
+             error[0] = '\0';
+             plain = media->quilt;
+             plain.aspect = (float)current->decoder.width / current->decoder.height;
++            plain.wide = wide; /* the video layer then squeezes a wide clip onto the screen */
+             mode = 5;
+             drawn = renderer_reconfigure(renderer, current->decoder.width,
+                                          current->decoder.height, &plain, mode,
+@@ -570,8 +580,8 @@ static int current_load_plain(Current *current, Renderer *renderer, const MediaC
+             return -1;
+         }
+         if (mode == 4)
+-            printf("Finished video through the graphics route (mode 4): %s\n",
+-                   current->decoder.path);
++            printf("Finished video through the graphics route (mode 4%s): %s\n",
++                   wide > 1 ? ", double-wide" : "", current->decoder.path);
+     } else {
+         int streamed;
+         if (decoder_probe_image(&current->decoder, media->media_path, error, error_size) != 0)

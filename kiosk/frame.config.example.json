@@ -1,0 +1,19 @@
+{
+  "page": {
+    "poseHz": 6,
+    "senseDelegate": "cpu"
+  },
+  "services": [
+    {
+      "name": "example-helper",
+      "description": "Example only: another helper the frame would start and keep running (HomeKit is built in now)",
+      "command": "node",
+      "args": ["helper.mjs"],
+      "cwd": "example-helper",
+      "env": { "HELPER_PORT": "51900" },
+      "health": { "type": "tcp", "port": 51900 },
+      "restart": { "policy": "always", "backoffMs": [1000, 2000, 5000, 15000, 30000], "resetAfterMs": 60000 },
+      "enabled": true
+    }
+  ]
+}

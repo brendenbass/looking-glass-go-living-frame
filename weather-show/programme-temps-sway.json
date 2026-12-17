@@ -1,0 +1,28 @@
+{
+  "about": "Hologram programme (PLAN-show-structure.md, PLAN-morning-programme.md): the temperatures, high and low together, swaying instead of turning (+-35 degrees once per 14 s), as three clips from and to Home 2. The same as programme-temps.json (the full beam, the fades) but for the motion: 02-temps-in eases into the sway, 03-temps is one sway (loops), 04-temps-out eases to rest. Film with --no-cat, as programme-temps.json.",
+  "fps": 30,
+  "page": "weather=1&beam=full&turnS=14&puckX=0&puckZ=-1.3&wx=clear&hi=81&lo=69&pair=A&mark=plain",
+  "cycleFrames": 1260,
+  "prerollCycles": 1,
+  "cat": { "home": { "x": 1.485, "z": 0 }, "breathFrames": 420, "start": [], "events": [] },
+  "hologram": {
+    "kind": "programme",
+    "projector": "up",
+    "phaseFrame": 0,
+    "digitsOn": [429, 465],
+    "weatherOn": [429, 465],
+    "spin": { "from": 630, "turns": 1, "ease": 80, "mode": "sway" },
+    "digitsOff": [1209, 1239],
+    "weatherOff": [1209, 1239]
+  },
+  "clips": [
+    { "name": "01-home2", "from": 0, "to": 420, "repeat": 1 },
+    { "name": "02-temps-in", "from": 420, "to": 630, "repeat": 1 },
+    { "name": "03-temps", "from": 630, "to": 1050, "repeat": 2 },
+    { "name": "04-temps-out", "from": 1050, "to": 1260, "repeat": 1 }
+  ],
+  "checks": [
+    { "at": 735, "what": "swayed fully to one side" },
+    { "at": 945, "what": "swayed fully to the other side" }
+  ]
+}

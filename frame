@@ -1,0 +1,12 @@
+#!/bin/sh
+# The living frame launcher: ./frame start | stop | status | logs | build | doctor | autostart
+# Runs kiosk/frame.mjs with Node (Homebrew's Node if PATH does not have one).
+DIR="$(cd "$(dirname "$0")" && pwd)"
+NODE="$(command -v node 2>/dev/null)"
+[ -z "$NODE" ] && [ -x /opt/homebrew/bin/node ] && NODE=/opt/homebrew/bin/node
+[ -z "$NODE" ] && [ -x /usr/local/bin/node ] && NODE=/usr/local/bin/node
+if [ -z "$NODE" ]; then
+  echo "frame: Node is not installed (looked in PATH, /opt/homebrew/bin and /usr/local/bin)." >&2
+  exit 1
+fi
+exec "$NODE" "$DIR/kiosk/frame.mjs" "$@"

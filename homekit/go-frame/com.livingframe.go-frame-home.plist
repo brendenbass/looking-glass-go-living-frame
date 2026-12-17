@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  The "Go Frame" helper: the Looking Glass Go's screen as a TV in Apple Home. Always on: started at
+  login (RunAtLoad) and started again if it stops (KeepAlive). A template: install.sh fills in
+  __NODE__, __HOMEKIT__ and __LOG__ and copies it to ~/Library/LaunchAgents/. Installing it is the
+  owner's call. See README.md in this folder.
+-->
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>com.livingframe.go-frame-home</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>__NODE__</string>
+    <string>__HOMEKIT__/src/goFrame/main.ts</string>
+  </array>
+  <key>WorkingDirectory</key>
+  <string>__HOMEKIT__</string>
+  <key>RunAtLoad</key>
+  <true/>
+  <key>KeepAlive</key>
+  <true/>
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>PATH</key>
+    <string>/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
+  </dict>
+  <key>StandardOutPath</key>
+  <string>__LOG__</string>
+  <key>StandardErrorPath</key>
+  <string>__LOG__</string>
+</dict>
+</plist>

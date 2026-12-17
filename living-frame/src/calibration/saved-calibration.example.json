@@ -1,0 +1,46 @@
+{
+  "source": "Looking Glass Bridge 2.6.3 /available_output_devices, device hwid LKG-E00000 (hardwareVersion go_p), 2026-11-26; copied verbatim from holographic-frame/calibration/bridge-output-devices.json",
+  "calibration": {
+    "configVersion": "1.0",
+    "serial": "LKG-E00000",
+    "pitch": {
+      "value": 80.72966854674557
+    },
+    "slope": {
+      "value": -6.623988462067681
+    },
+    "center": {
+      "value": 0.5643844339360533
+    },
+    "viewCone": {
+      "value": 54.0
+    },
+    "invView": {
+      "value": 1
+    },
+    "verticalAngle": {
+      "value": 0
+    },
+    "DPI": {
+      "value": 491
+    },
+    "screenW": {
+      "value": 1440
+    },
+    "screenH": {
+      "value": 2560
+    },
+    "flipImageX": {
+      "value": 0
+    },
+    "flipImageY": {
+      "value": 0
+    },
+    "flipSubp": {
+      "value": 0
+    },
+    "fringe": {
+      "value": 0
+    }
+  }
+}

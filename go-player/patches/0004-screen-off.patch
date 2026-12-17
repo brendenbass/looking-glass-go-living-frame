@@ -1,0 +1,587 @@
+diff --git a/lkg-player/src/player.h b/lkg-player/src/player.h
+index 371d823..647a18b 100644
+--- a/lkg-player/src/player.h
++++ b/lkg-player/src/player.h
+@@ -162,6 +162,10 @@ int renderer_set_paused(Renderer *renderer, int paused, char *error, size_t erro
+ void renderer_track_pause(Renderer *renderer, volatile sig_atomic_t *requested);
+ int renderer_snapshot(Renderer *renderer, const char *path, char *error, size_t error_size);
+ void renderer_destroy(Renderer *renderer);
++/* Screen switch (0004): HDMI signal off (on = 0) or on (on = 1); see renderer.c. */
++int renderer_set_screen(Renderer *renderer, int on, char *error, size_t error_size);
++int renderer_screen_is_off(const Renderer *renderer);
++int renderer_overlay_owed(const Renderer *renderer);
+ int renderer_width(const Renderer *renderer);
+ int renderer_height(const Renderer *renderer);
+ 
+diff --git a/lkg-player/src/renderer.c b/lkg-player/src/renderer.c
+index 6e1d007..4690757 100644
+--- a/lkg-player/src/renderer.c
++++ b/lkg-player/src/renderer.c
+@@ -137,6 +137,9 @@ struct Renderer {
+     int progress_fd;
+     int progress_has_frame;
+     int error_screen;
++    int screen_off;          /* screen switch (0004): DPMS Off, nothing goes out */
++    int overlay_owed;        /* 0004: a video-layer frame was held back while dark */
++    uint32_t dpms_property;  /* 0004: the connector's "DPMS" property; 0 = not found yet */
+     void *dma_images[2];
+     DmaCacheEntry dma_cache[LKG_DMA_CACHE_ENTRIES];
+     uint64_t dma_cache_clock;
+@@ -1673,6 +1676,19 @@ static int present(Renderer *renderer, char *error, size_t error_size)
+         return -1;
+     if (renderer->profile_dma)
+         renderer->profile_dma_wait += monotonic_seconds() - wait_started;
++    if (renderer->screen_off) {
++        /* Screen switch (0004): while dark, a frame is finished and dropped. No page
++           flip (refused on a switched-off display) and no mode set (it would light
++           the display again). The slideshow draws again when the screen comes back. */
++        if (!eglSwapBuffers(renderer->egl_display, renderer->egl_surface)) {
++            set_error(error, error_size, "eglSwapBuffers failed (0x%x)", eglGetError());
++            return -1;
++        }
++        bo = gbm_surface_lock_front_buffer(renderer->gbm_surface);
++        if (bo)
++            gbm_surface_release_buffer(renderer->gbm_surface, bo);
++        return 0;
++    }
+     if (renderer->paused) {
+         glViewport(0, 0, renderer->mode.hdisplay, renderer->mode.vdisplay);
+         glEnable(GL_SCISSOR_TEST);
+@@ -1929,6 +1945,8 @@ static int renderer_progress_internal(Renderer *renderer, double fraction,
+             (void)write(renderer->progress_fd, line, (size_t)length);
+         return 0;
+     }
++    if (renderer->screen_off)
++        return 0; /* 0004: dark; the bar is drawn from the values above when it comes back */
+     if (renderer->pause_requested)
+         renderer->paused = *renderer->pause_requested;
+     filled = (int)(width * fraction + 0.5);
+@@ -2421,6 +2439,12 @@ static int overlay_draw(Renderer *renderer, Decoder *decoder,
+     uint32_t fb;
+     int first = !renderer->overlay_active;
+ 
++    if (renderer->screen_off) {
++        /* Screen switch (0004): the video layer is not touched while dark. The
++           slideshow draws the decoder's frame again when the screen comes back. */
++        renderer->overlay_owed = 1;
++        return 1;
++    }
+     if (first) {
+         renderer->overlay_plane = overlay_find_plane(renderer);
+         if (!renderer->overlay_plane)
+@@ -2481,6 +2505,7 @@ static int overlay_draw(Renderer *renderer, Decoder *decoder,
+         return 0;
+     }
+     renderer->overlay_fb = fb;
++    renderer->overlay_owed = 0;
+     if (first) {
+         if (!presented) {
+             glViewport(0, 0, renderer->mode.hdisplay, renderer->mode.vdisplay);
+@@ -2510,6 +2535,7 @@ static void overlay_disable(Renderer *renderer)
+     renderer->overlay_plane = 0;
+     renderer->overlay_fb = 0;
+     renderer->overlay_active = 0;
++    renderer->overlay_owed = 0;
+ }
+ 
+ void renderer_release_dma(Renderer *renderer)
+@@ -2786,6 +2812,14 @@ void renderer_destroy(Renderer *renderer)
+                        renderer->egl_surface, renderer->egl_context);
+     if (renderer->flip_pending)
+         wait_for_flip(renderer, NULL, 0);
++    if (renderer->screen_off) {
++        /* 0004: never hand the display back dark (the slideshow normally did this already). */
++        char screen_error[256] = {0};
++        if (renderer_set_screen(renderer, 1, screen_error, sizeof(screen_error)) != 0)
++            fprintf(stderr, "lkg-player: screen did not come back (closing): %s\n", screen_error);
++        else
++            fprintf(stderr, "lkg-player: screen on (closing)\n");
++    }
+     overlay_disable(renderer);
+     if (renderer->saved_crtc && renderer->restore_crtc)
+         drmModeSetCrtc(renderer->fd, renderer->saved_crtc->crtc_id,
+@@ -2834,6 +2868,94 @@ void renderer_destroy(Renderer *renderer)
+     free(renderer);
+ }
+ 
++/* Screen switch (0004). The connector's "DPMS" property, looked up by name once. */
++static uint32_t dpms_property_id(Renderer *renderer)
++{
++    drmModeObjectProperties *properties;
++    uint32_t id = 0;
++    uint32_t i;
++    if (renderer->dpms_property)
++        return renderer->dpms_property;
++    properties = drmModeObjectGetProperties(renderer->fd, renderer->connector_id,
++                                            DRM_MODE_OBJECT_CONNECTOR);
++    if (!properties)
++        return 0;
++    for (i = 0; i < properties->count_props && !id; ++i) {
++        drmModePropertyPtr property = drmModeGetProperty(renderer->fd, properties->props[i]);
++        if (property && strcmp(property->name, "DPMS") == 0)
++            id = property->prop_id;
++        if (property)
++            drmModeFreeProperty(property);
++    }
++    drmModeFreeObjectProperties(properties);
++    renderer->dpms_property = id;
++    return id;
++}
++
++static int set_dpms(Renderer *renderer, uint64_t value, char *error, size_t error_size)
++{
++    uint32_t property = dpms_property_id(renderer);
++    if (!property) {
++        set_error(error, error_size, "connector %u has no DPMS property", renderer->connector_id);
++        return -1;
++    }
++    if (drmModeConnectorSetProperty(renderer->fd, renderer->connector_id, property, value) != 0) {
++        set_error(error, error_size, "DPMS %s failed: %s",
++                  value == DRM_MODE_DPMS_ON ? "On" : "Off", strerror(errno));
++        return -1;
++    }
++    return 0;
++}
++
++/* Switches the HDMI signal off (on = 0) or on (on = 1). Off: waits for a pending
++   page flip, then DPMS Off; from then on present() and the video layer show
++   nothing. On: DPMS On (the last frame shown comes back); if that fails, a mode
++   set with the last frame, which also lights the display. The next frame then
++   goes out with a mode set, as the first frame does. 0 on success; -1 with the
++   reason in error, the screen staying as it was. */
++int renderer_set_screen(Renderer *renderer, int on, char *error, size_t error_size)
++{
++    if (!renderer || renderer->offscreen || renderer->fd < 0) {
++        set_error(error, error_size, "no display");
++        return -1;
++    }
++    if (on) {
++        if (!renderer->screen_off)
++            return 0;
++        if (set_dpms(renderer, DRM_MODE_DPMS_ON, error, error_size) != 0) {
++            Framebuffer *framebuffer = renderer->scanout_bo ?
++                gbm_bo_get_user_data(renderer->scanout_bo) : NULL;
++            if (!framebuffer ||
++                drmModeSetCrtc(renderer->fd, renderer->crtc_id, framebuffer->id, 0, 0,
++                               &renderer->connector_id, 1, &renderer->mode) != 0)
++                return -1;
++            fprintf(stderr, "lkg-player: %s; display lit with a mode set instead\n",
++                    error && error[0] ? error : "DPMS On failed");
++        }
++        renderer->screen_off = 0;
++        renderer->crtc_set = 0;
++        return 0;
++    }
++    if (renderer->screen_off)
++        return 0;
++    if (renderer->flip_pending && wait_for_flip(renderer, error, error_size) != 0)
++        return -1;
++    if (set_dpms(renderer, DRM_MODE_DPMS_OFF, error, error_size) != 0)
++        return -1;
++    renderer->screen_off = 1;
++    return 0;
++}
++
++int renderer_screen_is_off(const Renderer *renderer)
++{
++    return renderer && renderer->screen_off;
++}
++
++int renderer_overlay_owed(const Renderer *renderer)
++{
++    return renderer && renderer->overlay_owed;
++}
++
+ int renderer_width(const Renderer *renderer)
+ {
+     return renderer ? renderer->mode.hdisplay : 0;
+diff --git a/lkg-player/src/screen_state.h b/lkg-player/src/screen_state.h
+new file mode 100644
+index 0000000..3ba7440
+--- /dev/null
++++ b/lkg-player/src/screen_state.h
+@@ -0,0 +1,166 @@
++/* Screen switch (patch 0004): the state file $XDG_RUNTIME_DIR/lkg-screen.
++ *
++ * The file's first word "off" means the screen should be dark. Anything else,
++ * an empty file or no file means on. The Mac writes "off" or "on"; the player
++ * writes "on" after a button woke the screen. Writers replace the file whole
++ * (a hidden temporary file in the same folder, then a rename).
++ *
++ * Kept free of DRM so it can be tested on its own (go-player/test/). */
++#ifndef LKG_SCREEN_STATE_H
++#define LKG_SCREEN_STATE_H
++
++#include <errno.h>
++#include <fcntl.h>
++#include <limits.h>
++#include <stdio.h>
++#include <string.h>
++#include <sys/stat.h>
++#include <sys/types.h>
++#include <unistd.h>
++
++#define SCREEN_STATE_NAME "lkg-screen"
++#define SCREEN_STATE_READ_LIMIT 64
++
++enum {
++    SCREEN_KEEP = 0,
++    SCREEN_GO_DARK = 1,
++    SCREEN_WAKE = 2
++};
++
++static inline int screen_state_space(char c)
++{
++    return c == ' ' || c == '\t' || c == '\n' || c == '\r' || c == '\v' || c == '\f';
++}
++
++/* 1 if the text's first word is exactly "off", else 0 (on). */
++static inline int screen_state_parse(const char *text, size_t length)
++{
++    size_t start = 0;
++    size_t end;
++    while (start < length && screen_state_space(text[start]))
++        ++start;
++    end = start;
++    while (end < length && text[end] != '\0' && !screen_state_space(text[end]))
++        ++end;
++    return end - start == 3 && memcmp(text + start, "off", 3) == 0;
++}
++
++/* dir/name into out. -1 if dir is unset, empty, not absolute or too long:
++   the screen switch is then off. */
++static inline int screen_state_join(char *out, size_t size, const char *dir, const char *name)
++{
++    size_t length;
++    int written;
++    if (!dir || dir[0] != '/' || !name || !name[0])
++        return -1;
++    length = strlen(dir);
++    while (length > 1 && dir[length - 1] == '/')
++        --length;
++    written = snprintf(out, size, "%.*s%s%s", (int)length, dir,
++                       length == 1 ? "" : "/", name);
++    if (written < 0 || (size_t)written >= size)
++        return -1;
++    return 0;
++}
++
++/* 1 if the file at path says off; 0 if it says anything else (only its first
++   SCREEN_STATE_READ_LIMIT bytes count), is empty, missing, not a regular file or
++   unreadable. Never blocks: a FIFO or a device is refused. */
++static inline int screen_state_read(const char *path)
++{
++    char text[SCREEN_STATE_READ_LIMIT];
++    struct stat status;
++    ssize_t count;
++    int fd = open(path, O_RDONLY | O_NONBLOCK | O_CLOEXEC | O_NOCTTY);
++    if (fd < 0)
++        return 0;
++    if (fstat(fd, &status) != 0 || !S_ISREG(status.st_mode)) {
++        close(fd);
++        return 0;
++    }
++    do
++        count = read(fd, text, sizeof(text));
++    while (count < 0 && errno == EINTR);
++    close(fd);
++    return count > 0 && screen_state_parse(text, (size_t)count);
++}
++
++/* Replaces dir/lkg-screen with "on\n": written to a hidden temporary file in the
++   same folder, then renamed over it, so a reader sees the old or the new
++   contents, never a part. 0 on success; -1 on failure, leaving nothing behind. */
++static inline int screen_state_write_on(const char *dir)
++{
++    static const char text[] = "on\n";
++    char path[PATH_MAX];
++    char temporary_name[64];
++    char temporary[PATH_MAX];
++    size_t done = 0;
++    int fd;
++    int saved;
++    snprintf(temporary_name, sizeof(temporary_name), "." SCREEN_STATE_NAME ".%ld.tmp",
++             (long)getpid());
++    if (screen_state_join(path, sizeof(path), dir, SCREEN_STATE_NAME) != 0 ||
++        screen_state_join(temporary, sizeof(temporary), dir, temporary_name) != 0) {
++        errno = ENAMETOOLONG;
++        return -1;
++    }
++    fd = open(temporary, O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC | O_NOFOLLOW, 0644);
++    if (fd < 0 && errno == EEXIST) {
++        /* Left by an earlier process with the same pid. */
++        unlink(temporary);
++        fd = open(temporary, O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC | O_NOFOLLOW, 0644);
++    }
++    if (fd < 0)
++        return -1;
++    while (done < sizeof(text) - 1) {
++        ssize_t count = write(fd, text + done, sizeof(text) - 1 - done);
++        if (count < 0 && errno == EINTR)
++            continue;
++        if (count <= 0)
++            goto fail;
++        done += (size_t)count;
++    }
++    if (close(fd) != 0) {
++        fd = -1;
++        goto fail;
++    }
++    fd = -1;
++    if (rename(temporary, path) != 0)
++        goto fail;
++    return 0;
++
++fail:
++    saved = errno;
++    if (fd >= 0)
++        close(fd);
++    unlink(temporary);
++    errno = saved ? saved : EIO;
++    return -1;
++}
++
++/* What to do after reading the file. wanted_off is what the file says now;
++   *last_wanted what it said at the previous read (updated here); dark whether
++   the screen is dark now. Going dark is tried once per "off" written (a failure
++   is not retried until the file changes); waking is retried at every read while
++   the file says on and the screen is still dark. */
++static inline int screen_next_action(int wanted_off, int *last_wanted, int dark)
++{
++    int changed = wanted_off != *last_wanted;
++    *last_wanted = wanted_off;
++    if (!wanted_off && dark)
++        return SCREEN_WAKE;
++    if (wanted_off && !dark && changed)
++        return SCREEN_GO_DARK;
++    return SCREEN_KEEP;
++}
++
++/* How far a clip's clock moves on when the screen comes back: the time it was
++   dark, counted from the later of the moment it went dark and the clip's own
++   start (a clip loaded while dark has been held only since it was loaded). */
++static inline double screen_hold_delay(double dark_started, double clip_started, double now)
++{
++    double from = clip_started > dark_started ? clip_started : dark_started;
++    return now > from ? now - from : 0;
++}
++
++#endif
+diff --git a/lkg-player/src/slideshow.c b/lkg-player/src/slideshow.c
+index 1aac2f6..36037bc 100644
+--- a/lkg-player/src/slideshow.c
++++ b/lkg-player/src/slideshow.c
+@@ -1,5 +1,6 @@
+ #define _GNU_SOURCE
+ #include "player.h"
++#include "screen_state.h"
+ 
+ #include <errno.h>
+ #include <dirent.h>
+@@ -772,14 +773,74 @@ static int current_show_error(Current *current, Renderer *renderer, double image
+ static int apply_pause(Current *current, Renderer *renderer, int paused,
+                        char *error, size_t error_size)
+ {
++    /* A dark screen (0004) holds the clip too, but shows no pause mark. */
++    int held = paused || renderer_screen_is_off(renderer);
+     if (current->movie && current->decoder.gst_pipeline &&
+-        gstreamer_pause(&current->decoder, paused) != 0) {
++        gstreamer_pause(&current->decoder, held) != 0) {
+         set_error(error, error_size, "Failed to change video pause state");
+         return -1;
+     }
+     return renderer_set_paused(renderer, paused, error, error_size);
+ }
+ 
++/* Screen switch (0004): the HDMI signal off. The clip is held as PLPA holds it
++   (decoder paused, its clock moved on afterwards), but without the pause mark
++   and without touching the user's own pause. 0 when dark; -1 when the screen
++   stays on (logged; playback goes on). */
++static int screen_go_dark(Current *current, Renderer *renderer, int paused,
++                          double *dark_started, const char *reason)
++{
++    char screen_error[256] = {0};
++    if (renderer_set_screen(renderer, 0, screen_error, sizeof(screen_error)) != 0) {
++        fprintf(stderr, "lkg-player: screen stays on (%s): %s\n", reason, screen_error);
++        return -1;
++    }
++    *dark_started = monotonic_seconds();
++    if (!paused && current->movie && current->decoder.gst_pipeline &&
++        gstreamer_pause(&current->decoder, 1) != 0)
++        fprintf(stderr, "lkg-player: screen off (%s); the clip could not be paused\n", reason);
++    else
++        fprintf(stderr, "lkg-player: screen off (%s)\n", reason);
++    return 0;
++}
++
++/* Screen switch (0004): the HDMI signal on again, then the clip goes on, its
++   clock moved on by the time it was dark (unless the user's pause holds it).
++   0 when the screen is on; 1 when it stays dark (logged once until it works);
++   -1 when the clip cannot be resumed (as a failed PLPA ends the slideshow). */
++static int screen_wake(Current *current, Renderer *renderer, int paused, double dark_started,
++                       const char *reason, int *failure_logged, double image_duration,
++                       char *error, size_t error_size)
++{
++    char screen_error[256] = {0};
++    if (renderer_set_screen(renderer, 1, screen_error, sizeof(screen_error)) != 0) {
++        if (!*failure_logged)
++            fprintf(stderr, "lkg-player: screen did not come back (%s): %s\n",
++                    reason, screen_error);
++        *failure_logged = 1;
++        return 1;
++    }
++    *failure_logged = 0;
++    fprintf(stderr, "lkg-player: screen on (%s)\n", reason);
++    if (!paused) {
++        double delay = screen_hold_delay(dark_started, current->started, monotonic_seconds());
++        current->started += delay;
++        current->image_deadline += delay;
++    }
++    /* A plain video loaded while dark (video layer, mode 5) has not been put on
++       its layer yet: draw the decoder's current frame now. */
++    if (renderer_overlay_owed(renderer) && current->movie && current->decoder.hardware &&
++        current->decoder.gst_pipeline &&
++        renderer_draw_dma(renderer, &current->decoder, error, error_size) != 0) {
++        fprintf(stderr, "lkg-player: frame after the screen came back failed: %s\n", error);
++        if (current_show_error(current, renderer, image_duration, error, error_size) != 0)
++            return -1;
++    }
++    /* Shows the current picture (with the pause mark if the user paused) and
++       resumes the decoder. */
++    return apply_pause(current, renderer, paused, error, error_size) != 0 ? -1 : 0;
++}
++
+ int slideshow_run(const char *playlist_path, const char *calibration_path,
+                   const char *cache_dir, const char *drm_device, int control_fd,
+                   double image_duration, int restore_crtc, size_t start_index,
+@@ -803,6 +864,14 @@ int slideshow_run(const char *playlist_path, const char *calibration_path,
+     double pause_started = 0;
+     int exit_code = 1;
+     int finished = 0;
++    /* Screen switch (0004). */
++    const char *runtime_dir = getenv("XDG_RUNTIME_DIR");
++    char screen_dir[PATH_MAX] = {0};
++    char screen_path[PATH_MAX] = {0};
++    int screen_wanted_off = 0;
++    int screen_wake_logged = 0;
++    double screen_next_check = 0;
++    double dark_started = 0;
+     memset(&playlist, 0, sizeof(playlist));
+     memset(&current, 0, sizeof(current));
+     memset(&worker, 0, sizeof(worker));
+@@ -818,6 +887,13 @@ int slideshow_run(const char *playlist_path, const char *calibration_path,
+     if (!renderer)
+         goto cleanup;
+     fcntl(control_fd, F_SETFL, fcntl(control_fd, F_GETFL, 0) | O_NONBLOCK);
++    if (screen_state_join(screen_path, sizeof(screen_path), runtime_dir, SCREEN_STATE_NAME) == 0 &&
++        strlen(runtime_dir) < sizeof(screen_dir)) {
++        memcpy(screen_dir, runtime_dir, strlen(runtime_dir) + 1);
++        fprintf(stderr, "lkg-player: screen switch reads %s\n", screen_path);
++    } else {
++        screen_path[0] = '\0'; /* XDG_RUNTIME_DIR unset: the screen switch is off */
++    }
+     {
+         int load_result = current_switch(&current, renderer, playlist.items[index],
+             calibration_path, cache_dir, error, sizeof(error));
+@@ -841,21 +917,37 @@ int slideshow_run(const char *playlist_path, const char *calibration_path,
+ 
+     while (!finished && !*stopped) {
+         struct pollfd descriptors[2];
++        /* Screen switch (0004): the state file, at the start (after the first frame
++           is set up) and about once a second. */
++        if (screen_path[0] && monotonic_seconds() >= screen_next_check) {
++            int action = screen_next_action(screen_state_read(screen_path), &screen_wanted_off,
++                                            renderer_screen_is_off(renderer));
++            screen_next_check = monotonic_seconds() + 1.0;
++            if (action == SCREEN_GO_DARK)
++                (void)screen_go_dark(&current, renderer, paused, &dark_started,
++                                     "state file: off");
++            else if (action == SCREEN_WAKE &&
++                     screen_wake(&current, renderer, paused, dark_started, "state file: on",
++                                 &screen_wake_logged, image_duration,
++                                 error, sizeof(error)) < 0)
++                goto cleanup;
++        }
+         if (reported_index != index) {
+             save_current_index(playlist_path, index);
+             reported_index = index;
+         }
+         int timeout = 50;
+         int result;
++        int held = paused || renderer_screen_is_off(renderer);
+         descriptors[0].fd = control_fd;
+         descriptors[0].events = POLLIN;
+         descriptors[0].revents = 0;
+         descriptors[1].fd = worker.fd;
+         descriptors[1].events = worker.fd >= 0 ? POLLIN : 0;
+         descriptors[1].revents = 0;
+-        if (!paused && worker.pid <= 0 && current.movie && current.decoder.hardware) {
++        if (!held && worker.pid <= 0 && current.movie && current.decoder.hardware) {
+             timeout = 0;
+-        } else if (!paused && worker.pid <= 0 && (current.decoder.path || current.failed) &&
++        } else if (!held && worker.pid <= 0 && (current.decoder.path || current.failed) &&
+                    !(current.movie && current.decoder.hardware) &&
+                    (current.movie || !manual)) {
+             double deadline = current.movie ?
+@@ -881,6 +973,7 @@ int slideshow_run(const char *playlist_path, const char *calibration_path,
+                 break;
+             if (count > 0) {
+                 ssize_t i;
++                int swallowed = 0;
+                 for (i = 0; i < count && !finished; ++i) {
+                     char c = input[i];
+                     if (c != '\n') {
+@@ -891,6 +984,27 @@ int slideshow_run(const char *playlist_path, const char *calibration_path,
+                     command_input[command_length] = '\0';
+                     command_length = 0;
+                     fprintf(stderr, "Control command: %s\n", command_input);
++                    if (swallowed || renderer_screen_is_off(renderer)) {
++                        /* Screen switch (0004): a button while dark only lights the
++                           screen; the file then says on, so the Mac sees it. */
++                        int wake_result;
++                        if (swallowed)
++                            continue;
++                        swallowed = 1;
++                        wake_result = screen_wake(&current, renderer, paused, dark_started,
++                                                  "button", &screen_wake_logged,
++                                                  image_duration, error, sizeof(error));
++                        if (wake_result < 0)
++                            goto cleanup;
++                        if (wake_result == 0 && screen_path[0]) {
++                            if (screen_state_write_on(screen_dir) == 0)
++                                screen_wanted_off = 0;
++                            else
++                                fprintf(stderr, "lkg-player: could not write on to %s: %s\n",
++                                        screen_path, strerror(errno));
++                        }
++                        continue;
++                    }
+                     if (strcmp(command_input, "LOOP") == 0) {
+                         finished = 1;
+                     } else if (strcmp(command_input, "PLPA") == 0) {
+@@ -986,7 +1100,8 @@ int slideshow_run(const char *playlist_path, const char *calibration_path,
+             }
+             continue;
+         }
+-        if (paused || (!current.decoder.path && !current.failed))
++        if (paused || renderer_screen_is_off(renderer) ||
++            (!current.decoder.path && !current.failed))
+             continue;
+         if (current.movie) {
+             int frame_result = decoder_read_frame(&current.decoder, current.frame);
+@@ -1093,6 +1208,15 @@ int slideshow_run(const char *playlist_path, const char *calibration_path,
+ cleanup:
+     if (error[0])
+         fprintf(stderr, "lkg-slideshow: %s\n", error);
++    if (renderer_screen_is_off(renderer)) {
++        /* 0004: light the display first, so the menu is never left dark. */
++        char screen_error[256] = {0};
++        if (renderer_set_screen(renderer, 1, screen_error, sizeof(screen_error)) == 0)
++            fprintf(stderr, "lkg-player: screen on (leaving)\n");
++        else
++            fprintf(stderr, "lkg-player: screen did not come back (leaving): %s\n",
++                    screen_error);
++    }
+     worker_cancel(&worker);
+     current_clear(&current);
+     renderer_destroy(renderer);

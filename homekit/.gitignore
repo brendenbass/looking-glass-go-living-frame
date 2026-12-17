@@ -1,0 +1,4 @@
+# Pairing data: the setup code and the accessory's signing key live here. Never commit or copy it.
+.persist/
+node_modules/
+.tmp-test/

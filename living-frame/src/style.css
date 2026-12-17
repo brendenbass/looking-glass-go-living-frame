@@ -1,0 +1,105 @@
+:root {
+  color-scheme: dark;
+  --bg: #0c0d0f;
+  --panel: #16181c;
+  --raised: #1e2126;
+  --line: #2c3037;
+  --text: #e6e8eb;
+  --muted: #9aa1ab;
+  --accent: #6aa8ff;
+  --ok: #5fcf86;
+  --info: #6aa8ff;
+  --warn: #f2b84b;
+  --bad: #ff6b6b;
+  --panel-width: 360px;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-size: 14px;
+}
+html, body {
+  margin: 0;
+  height: 100%;
+  background: var(--bg);
+  color: var(--text);
+  overflow: hidden;
+}
+#app {
+  height: 100%;
+  box-sizing: border-box;
+  padding: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+#stage {
+  position: relative;
+  flex: none;
+  background: #000;
+}
+#stage canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+#toast {
+  position: absolute;
+  top: 30%;
+  left: 50%;
+  z-index: 1;
+  transform: translate(-50%, -50%);
+  padding: 12px 22px;
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.8);
+  color: #fff;
+  font-size: 24px;
+  font-weight: 700;
+  opacity: 0;
+  transition: opacity 0.25s;
+  pointer-events: none;
+  white-space: nowrap;
+}
+#toast.visible { opacity: 1; }
+
+/*
+ * Kiosk mode (?kiosk=1, src/kiosk.ts): the page is the hologram on the Go. Black, no cursor, no
+ * panel or toast, and the canvas at the window's top-left at exactly the Go's pixel size
+ * (FrameApp.layoutKiosk sets width and height) with nothing that could move or scale it.
+ */
+html.kiosk, html.kiosk body {
+  background: #000;
+  cursor: none;
+  overflow: hidden;
+  margin: 0;
+  padding: 0;
+}
+html.kiosk * { cursor: none !important; }
+html.kiosk #app {
+  display: block;
+  height: auto;
+  padding: 0;
+}
+html.kiosk #panel,
+html.kiosk #toast { display: none !important; }
+html.kiosk #stage,
+html.kiosk #stage canvas {
+  position: fixed;
+  left: 0;
+  top: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  outline: none;
+  transform: none;
+  filter: none;
+  zoom: 1;
+  image-rendering: pixelated;
+}
+
+/* Narrow windows: the panel drops below the stage and the page scrolls. */
+body.narrow { overflow: auto; }
+body.narrow #app {
+  flex-direction: column;
+  height: auto;
+  min-height: 100%;
+  justify-content: flex-start;
+}

@@ -1,0 +1,27 @@
+{
+  "about": "Hologram programme (PLAN-show-structure.md, PLAN-morning-programme.md): the rain chance (a number with a percent sign, facing the viewer, and a few slow drops falling inside the full beam) as three clips from and to Home 2. It arrives and leaves on its own, not out of the temperatures. 02-rain-in: the number and its drops fade up (1.2 s, from 0.3 s into the clip). 03-rain: one turn of the hologram's clock (loops: the drops fall a whole number of times in it). 04-rain-out: they fade away (1 s, ending 0.7 s before the clip ends); the beam never moves. Film with --no-cat, as programme-temps.json (--page adds rain=<percent>).",
+  "fps": 30,
+  "page": "weather=1&beam=full&turnS=14&puckX=0&puckZ=-1.3&rain=40&part=rain",
+  "cycleFrames": 1260,
+  "prerollCycles": 1,
+  "cat": { "home": { "x": 1.485, "z": 0 }, "breathFrames": 420, "start": [], "events": [] },
+  "hologram": {
+    "kind": "programme",
+    "projector": "up",
+    "phaseFrame": 0,
+    "digitsOn": [429, 465],
+    "weatherOn": [429, 465],
+    "spin": { "from": 630, "turns": 1, "ease": 0, "mode": "hold" },
+    "weatherOff": [1209, 1239],
+    "digitsOff": [1209, 1239]
+  },
+  "clips": [
+    { "name": "01-home2", "from": 0, "to": 420, "repeat": 1 },
+    { "name": "02-rain-in", "from": 420, "to": 630, "repeat": 1 },
+    { "name": "03-rain", "from": 630, "to": 1050, "repeat": 2 },
+    { "name": "04-rain-out", "from": 1050, "to": 1260, "repeat": 1 }
+  ],
+  "checks": [
+    { "at": 700, "what": "the rain chance with its drops" }
+  ]
+}

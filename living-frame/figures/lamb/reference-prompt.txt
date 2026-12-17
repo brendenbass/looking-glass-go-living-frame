@@ -1,0 +1,5 @@
+reference.png: Meshy image to image with Mary's and Joseph's pictures, model nano-banana-2, aspect 4:3, 6 credits. Task [Meshy task id], 17 Dec 2026.
+meshy-original.glb: Meshy image to 3D from that picture, smart topology meshy-t2.5, 1,000 triangles asked, texture meshy-n1, GLB only, 15 credits. Task [Meshy task id].
+
+Prompt:
+An animal from the same hand-carved and painted wooden nativity crib set as the two reference pictures: the same carving style and matte paint, big plain rounded shapes with a very clear outline, the same plain light grey background and soft even light with no cast shadow. Make a small lamb lying down: one single animal alone, whole, nothing cut off, seen from the side and a little from the front. Its legs folded under its round body, small dark hooves (#3a3330) just showing. Its head up and turned a little toward the viewer. Soft cream-white wool (#f1ece0) carved as a few big rounded lumps; a pale face (#cfc5b4) with soft ears sticking out sideways. Calm and sweet. No drawn eyes: at most a plain small dark dimple. No base, no plinth, no straw, nothing thin or loose, no fine detail.

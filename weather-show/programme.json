@@ -1,0 +1,13 @@
+{
+  "about": "The programme (PLAN-show-structure.md): the views the Go plays, in order, how long each stays (its staying clip's repeat) and when each applies. Holograms start and end on Home 2 and play between the projector's up and down clips; scene views start and end on Home 1 and play after the projector has gone down. A view with \"on\": false is listed but left out (switch it on here, or with the assembling tool's --on). Assembled by weather-show/programme/assemble.mjs.",
+  "projector": { "script": "programme-projector.json" },
+  "countdown": { "dates": "countdown-dates.json", "withinDays": 30 },
+  "views": [
+    { "id": "temps", "kind": "hologram", "script": "programme-temps.json", "day": ["hi", "lo", "wx"], "when": "always", "stay": 2, "on": true },
+    { "id": "temps-sway", "kind": "hologram", "script": "programme-temps-sway.json", "day": ["hi", "lo", "wx"], "when": "always", "stay": 2, "on": false },
+    { "id": "rain", "kind": "hologram", "script": "programme-rain.json", "day": ["rain"], "when": { "rainAtLeast": 30 }, "stay": 2, "on": true },
+    { "id": "countdown", "kind": "hologram", "script": "programme-countdown.json", "day": ["count"], "when": "countdown", "stay": 2, "on": true },
+    { "id": "mountain", "kind": "scene", "versions": { "night": "loops/out/snow-globe/mountain-lively-view/night", "day": "loops/out/snow-globe/mountain-lively-view/day" }, "when": "always", "on": true },
+    { "id": "nativity", "kind": "scene", "folder": "loops/out/nativity/close-view", "when": "always", "on": true }
+  ]
+}

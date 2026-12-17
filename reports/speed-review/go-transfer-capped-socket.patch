@@ -1,0 +1,106 @@
+--- a/weather-show/daily/lib/go.mjs	2026-12-01 16:13:37
++++ b/weather-show/daily/lib/go.mjs	2026-12-03 15:39:09
+@@ -9,6 +9,7 @@
+ 
+ import { spawn } from "node:child_process";
+ import { closeSync, openSync } from "node:fs";
++import { fileURLToPath } from "node:url";
+ 
+ /** Clip names the scripts accept (the show's six: 01-sleep.mp4 … 06-return.mp4). */
+ const CLIP_NAME = /^0[1-6]-[a-z0-9-]+\.mp4$/;
+@@ -228,13 +229,38 @@
+   });
+ }
+ 
++/**
++ * How much a copy may have in flight to the Go, in bytes (0: macOS's own self-sizing buffer, as before).
++ * Measured 3 Dec 2026 (reports/speed-review/go-transfer.md): with macOS's buffer, up to 4 MB, about
++ * 2 s of data waits on the way to the Go's 2.4 GHz radio and copies run at about 2 MB/s; capped at
++ * 256 KB they run at about 5.7 MB/s, at 384 KB 3.3 MB/s, at 512 KB 2.5 MB/s.
++ */
++export const COPY_SEND_BUFFER = 262_144;
++const CAPPED_SOCKET = fileURLToPath(new URL("./capped-socket.py", import.meta.url));
++/** A capped copy that fails this soon failed to connect (not halfway), so plain ssh may try instead. */
++const CONNECT_FAIL_MS = 20_000;
++
+ /** The real Go: each script through one ssh call (key login only, never a password prompt). */
+ export function sshTransport(go) {
+   const base = ["-i", go.key, "-o", "BatchMode=yes", "-o", "ConnectTimeout=15", "-o", "ServerAliveInterval=15", "-o", "ServerAliveCountMax=4", go.host];
++  const sendBuffer = go.copySendBuffer ?? COPY_SEND_BUFFER;
++  // ssh itself has no setting for this, so a helper opens the connection and hands the socket to ssh.
++  const capped = sendBuffer > 0 ? ["-o", "ProxyUseFdpass=yes", "-o", `ProxyCommand=/usr/bin/python3 ${q(CAPPED_SOCKET)} %h %p ${sendBuffer}`] : null;
++  const plainCopy = (localPath, cmd, timeoutMs) => spawnCollect("/usr/bin/ssh", [...base, cmd], { inputFile: localPath, timeoutMs });
+   return {
+     describe: `ssh ${go.host}`,
+     run: (script, { timeoutMs } = {}) => spawnCollect("/usr/bin/ssh", [...base, "bash -s"], { input: script, timeoutMs }),
+-    copy: (localPath, remotePath, { timeoutMs } = {}) => spawnCollect("/usr/bin/ssh", [...base, `cat > ${q(remotePath)}`], { inputFile: localPath, timeoutMs }),
++    async copy(localPath, remotePath, { timeoutMs } = {}) {
++      const cmd = `cat > ${q(remotePath)}`;
++      if (!capped) return { ...(await plainCopy(localPath, cmd, timeoutMs)), via: "plain" };
++      const started = Date.now();
++      const r = await spawnCollect("/usr/bin/ssh", [...capped, ...base, cmd], { inputFile: localPath, timeoutMs });
++      if (r.code === 0) return { ...r, via: "capped" };
++      // A copy cut halfway fails as before; only a failure to connect tries plain ssh (`cat >` starts the .part again).
++      if (r.timedOut || Date.now() - started > CONNECT_FAIL_MS) return { ...r, via: "capped" };
++      const p = await plainCopy(localPath, cmd, timeoutMs);
++      return { ...p, via: "plain", note: `the capped connection failed (${tail(r.stderr, 160).replace(/\s+/g, " ")}), so plain ssh copied it` };
++    },
+   };
+ }
+ 
+@@ -269,6 +295,7 @@
+     async copy(localPath, fileName, { timeoutMs }) {
+       const r = await transport.copy(localPath, partPath(go.data, fileName), { timeoutMs });
+       if (r.code !== 0) throw fail(`copy of ${fileName} failed`, r);
++      return { via: r.via ?? null, note: r.note ?? null };
+     },
+     async finish(clips) {
+       const r = await transport.run(finishScript({ data: go.data, clips }), { timeoutMs: 15 * 60_000 });
+--- a/weather-show/daily/lib/job.mjs	2026-12-01 16:06:47
++++ b/weather-show/daily/lib/job.mjs	2026-12-03 15:37:58
+@@ -148,9 +148,9 @@
+         [c.sidecarPath, `${c.name}.json`, c.sidecarBytes],
+       ]) {
+         const s = now();
+-        await go.copy(path, fileName, { timeoutMs: Math.round((bytes / cfg.limits.copyMinBytesPerSecond) * 1000) + 120_000 });
++        const how = await go.copy(path, fileName, { timeoutMs: Math.round((bytes / cfg.limits.copyMinBytesPerSecond) * 1000) + 120_000 });
+         const secs = (now() - s) / 1000;
+-        log(`copied ${fileName}: ${mb(bytes)} MB in ${secs.toFixed(1)} s`);
++        log(`copied ${fileName}: ${mb(bytes)} MB in ${secs.toFixed(1)} s${how?.note ? ` (${how.note})` : ""}`);
+       }
+     }
+     log(`copy done: ${mb(total)} MB in ${Math.round((now() - tc) / 1000)} s`);
+--- a/weather-show/daily/lib/capped-socket.py	1969-12-31 19:00:00
++++ b/weather-show/daily/lib/capped-socket.py	2026-12-03 15:37:58
+@@ -0,0 +1,31 @@
++# ssh ProxyCommand helper, used as: ssh -o ProxyUseFdpass=yes -o "ProxyCommand=/usr/bin/python3 capped-socket.py %h %p BYTES"
++# It opens the TCP connection to the Go with its send buffer capped at BYTES, then hands the socket to
++# ssh, which uses it as its own (encryption, key login and host key check are unchanged).
++#
++# Why: with macOS's self-sizing send buffer (up to 4 MB) a copy keeps 1.7 to 2.3 s of data queued on
++# the way to the Go's 2.4 GHz radio and runs at about 2 MB/s. With 256 KB in flight the same copy runs
++# at about 5.7 MB/s; at 384 KB and above it falls back towards 2.5 MB/s
++# (measured 3 Dec 2026, reports/speed-review/go-transfer.md).
++#
++# Needs Python 3.9 or later (socket.send_fds); macOS's /usr/bin/python3 is 3.9.
++import socket
++import sys
++
++host, port, send_buffer = sys.argv[1], int(sys.argv[2]), int(sys.argv[3])
++sock, error = None, None
++for family, kind, proto, _, address in socket.getaddrinfo(host, port, type=socket.SOCK_STREAM):
++    s = socket.socket(family, kind, proto)
++    try:
++        s.setsockopt(socket.SOL_SOCKET, socket.SO_SNDBUF, send_buffer)
++        s.settimeout(15)
++        s.connect(address)
++        s.settimeout(None)
++        sock = s
++        break
++    except OSError as e:
++        error = e
++        s.close()
++if sock is None:
++    sys.exit(f"capped-socket: could not connect to {host} port {port}: {error}")
++# ssh made our stdout one end of a socket pair; the connected socket goes back through it.
++socket.send_fds(socket.socket(fileno=1), [b"\0"], [sock.fileno()])

@@ -1,0 +1,328 @@
+{
+  "v": 1,
+  "running": true,
+  "version": "1.0.0",
+  "pid": 71976,
+  "startedAt": 1795840153397,
+  "uptimeMs": 578715,
+  "options": {
+    "port": 5180,
+    "site": "living-frame/dist",
+    "director": "frame",
+    "homekit": "on",
+    "fakeCamera": false,
+    "chrome": "window",
+    "instance": null
+  },
+  "web": {
+    "url": "http://localhost:5180/",
+    "siteShown": "living-frame/dist",
+    "siteOk": true,
+    "requests": 334,
+    "whepOffers": 4,
+    "whepOk": 1,
+    "whepRefused": 3,
+    "heartbeats": 116,
+    "whepSessions": 1
+  },
+  "services": [
+    {
+      "name": "keep-awake",
+      "description": "caffeinate: keeps the display and the Mac awake while the frame runs",
+      "state": "running",
+      "note": "",
+      "pid": 71977,
+      "command": "/usr/bin/caffeinate -d -i -u -w 71976",
+      "startedAt": 1795840153402,
+      "uptimeMs": 578710,
+      "starts": 1,
+      "restarts": 0,
+      "lastExit": null,
+      "nextStartInMs": null,
+      "healthy": null,
+      "lastHealthAt": 1795840729895
+    },
+    {
+      "name": "director",
+      "description": "Director, AI-ready with AI mode off (AI mode is switched in the Home app)",
+      "state": "running",
+      "note": "",
+      "pid": 71981,
+      "command": "/opt/homebrew/Cellar/node/26.3.0/bin/npm run start:frame",
+      "startedAt": 1795840153407,
+      "uptimeMs": 578705,
+      "starts": 1,
+      "restarts": 0,
+      "lastExit": null,
+      "nextStartInMs": null,
+      "healthy": true,
+      "lastHealthAt": 1795840729895
+    },
+    {
+      "name": "homekit",
+      "description": "HomeKit service: the frame in Apple Home (AI Mode switch and three statuses)",
+      "state": "running",
+      "note": "",
+      "pid": 71982,
+      "command": "/opt/homebrew/Cellar/node/26.3.0/bin/node /Users/owner/holographic-frame/homekit/src/main.ts",
+      "startedAt": 1795840153408,
+      "uptimeMs": 578704,
+      "starts": 1,
+      "restarts": 0,
+      "lastExit": null,
+      "nextStartInMs": null,
+      "healthy": true,
+      "lastHealthAt": 1795840729895
+    },
+    {
+      "name": "camera-relay",
+      "description": "MediaMTX: pulls the camera once and offers it to the page (127.0.0.1 only)",
+      "state": "running",
+      "note": "",
+      "pid": 71984,
+      "command": "/opt/homebrew/bin/mediamtx /Users/owner/holographic-frame/kiosk/.run/mediamtx.yml",
+      "startedAt": 1795840153409,
+      "uptimeMs": 578703,
+      "starts": 1,
+      "restarts": 0,
+      "lastExit": null,
+      "nextStartInMs": null,
+      "healthy": true,
+      "lastHealthAt": 1795840729895
+    },
+    {
+      "name": "camera-worker",
+      "description": "ffmpeg: converts the camera's sound for browsers, or watches the picture when no change is needed",
+      "state": "running",
+      "note": "",
+      "pid": 72031,
+      "command": "/opt/homebrew/bin/ffmpeg -hide_banner -nostdin -loglevel warning -nostats -progress pipe:1 -stats_period 1 -fflags nobuffer -flags low_delay -analyzeduration 1000000 -probesize 500000 -rtsp_transport tcp -timeout 5000000 -i rtsp://127.0.0.1:18554/camraw -map 0:v:0 -c:v copy -map 0:a:0? -c:a libopus -ac 1 -ar 48000 -b:a 32k -application lowdelay -frame_duration 20 -max_interleave_delta 50000 -f rtsp -rtsp_transport tcp rtsp://127.0.0.1:18554/cam",
+      "startedAt": 1795840159413,
+      "uptimeMs": 572699,
+      "starts": 1,
+      "restarts": 0,
+      "lastExit": null,
+      "nextStartInMs": null,
+      "healthy": null,
+      "lastHealthAt": null
+    }
+  ],
+  "director": {
+    "mode": "frame (AI-ready, AI mode off at start; switched in the Home app)",
+    "port": 8787
+  },
+  "homekit": {
+    "name": "Living Frame",
+    "port": 51826,
+    "installed": true,
+    "persistDir": "/Users/owner/holographic-frame/homekit/.persist",
+    "paired": 2,
+    "hasIdentity": true,
+    "resetPending": false,
+    "advertised": true,
+    "directorLink": true,
+    "statusesOk": true
+  },
+  "camera": {
+    "enabled": true,
+    "fake": false,
+    "switchedOff": null,
+    "fileExists": true,
+    "configured": true,
+    "problems": [],
+    "notes": [],
+    "state": "pictures arriving",
+    "source": "main",
+    "address": "rtsp://***@192.168.1.50:8554/ch2",
+    "mainAddress": "rtsp://***@192.168.1.50:8554/ch2",
+    "fallbackAddress": "rtsp://***@192.168.1.50:8554/ch3",
+    "fovDeg": null,
+    "stream": {
+      "mode": "convert",
+      "videoAction": "copy",
+      "audioAction": "opus",
+      "cameraVideo": "h264 (Main) 1280x720",
+      "cameraAudio": "aac 16000 Hz 1 ch",
+      "bFrames": 0
+    },
+    "probe": {
+      "state": "ok",
+      "error": null
+    },
+    "pagePath": "cam",
+    "frames": 11358,
+    "fps": 20.2,
+    "lastFrameAgoMs": 379,
+    "failures": 0,
+    "watchdogRestarts": 0,
+    "fallbackSince": null,
+    "ports": {
+      "rtsp": 18554,
+      "webrtcHttp": 18889,
+      "webrtcUdp": 18189
+    }
+  },
+  "chrome": {
+    "enabled": true,
+    "mode": "window",
+    "state": "running",
+    "note": "running",
+    "pid": 71998,
+    "url": "http://localhost:5180/?kiosk=1",
+    "profileDir": "/Users/owner/holographic-frame/kiosk/.chrome-profile",
+    "strategy": "app-fullscreen",
+    "forcedStrategy": null,
+    "otherPage": null,
+    "launches": 1,
+    "relaunches": 0,
+    "lastRelaunchReason": null,
+    "launchedAt": 1795840153508,
+    "nextLaunchInMs": null,
+    "go": {
+      "name": "LKG-E00000",
+      "id": 2,
+      "left": -1440,
+      "top": 0,
+      "width": 1440,
+      "height": 2560,
+      "scale": 1,
+      "primary": false
+    },
+    "screens": [
+      {
+        "name": "Built-in Retina Display",
+        "id": 1,
+        "left": 0,
+        "top": 0,
+        "width": 1710,
+        "height": 1107,
+        "scale": 2,
+        "primary": true
+      },
+      {
+        "name": "LKG-E00000",
+        "id": 2,
+        "left": -1440,
+        "top": 0,
+        "width": 1440,
+        "height": 2560,
+        "scale": 1,
+        "primary": false
+      }
+    ],
+    "screenError": null,
+    "locked": false,
+    "front": {
+      "inFront": true,
+      "showingOnGo": true,
+      "fullScreen": true,
+      "kioskFrontmost": false,
+      "frontmost": {
+        "pid": 71855,
+        "name": "Claude"
+      },
+      "onlyScreen": false,
+      "notInFrontForMs": null,
+      "activations": 0,
+      "lastActivation": null,
+      "pageVisible": true,
+      "pointerHidden": false,
+      "pointer": {
+        "x": 209,
+        "y": 959
+      },
+      "pointerMoves": 0,
+      "lastPointerMove": null
+    },
+    "heartbeat": {
+      "lastAgoMs": 918,
+      "anyAgoMs": 918,
+      "pixelExact": true,
+      "notExactForMs": null
+    }
+  },
+  "heartbeat": {
+    "receivedAgoMs": 918,
+    "receivedAt": 1795840731194,
+    "body": {
+      "v": 1,
+      "at": 1795840731193,
+      "kiosk": true,
+      "fps": 60,
+      "views": "66",
+      "hologram": "active",
+      "hologramError": null,
+      "window": {
+        "innerWidth": 1440,
+        "innerHeight": 2560,
+        "devicePixelRatio": 1,
+        "canvasWidth": 1440,
+        "canvasHeight": 2560,
+        "pixelExact": true
+      },
+      "camera": "running",
+      "cameraError": "",
+      "mic": "running",
+      "micError": "",
+      "director": "open",
+      "cat": {
+        "entry": "ember",
+        "action": "curl_sleep",
+        "drawn": true
+      },
+      "visible": true,
+      "senses": {
+        "people": 0,
+        "sourceFps": 20,
+        "inferenceMsPerSecond": 249,
+        "deferredRuns": 0,
+        "delegate": "GPU",
+        "tasks": {
+          "pose": {
+            "status": "ready",
+            "targetHz": 12,
+            "rateHz": 12,
+            "avgMs": 20.3,
+            "maxMs": 22.7
+          },
+          "gestures": {
+            "status": "idle",
+            "targetHz": 6,
+            "rateHz": 0,
+            "avgMs": 0,
+            "maxMs": 0
+          },
+          "faces": {
+            "status": "idle",
+            "targetHz": 5,
+            "rateHz": 0,
+            "avgMs": 0,
+            "maxMs": 0
+          }
+        }
+      },
+      "frame": {
+        "avgMs": 16.7,
+        "p95Ms": 23.2,
+        "worstMs": 25.2
+      }
+    }
+  },
+  "page": {
+    "path": "/?kiosk=1",
+    "settings": []
+  },
+  "power": {
+    "source": "ac",
+    "percent": 100,
+    "state": "charged",
+    "hasBattery": true,
+    "settings": {
+      "displaysleep": 10,
+      "sleep": 0,
+      "sleepDisabled": true
+    },
+    "ok": true
+  },
+  "problems": []
+}

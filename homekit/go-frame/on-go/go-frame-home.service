@@ -1,0 +1,28 @@
+# The Go Frame helper on the Go: the Go's screen in Apple Home, served by the Go itself.
+# Installed into the permanent layer by install-on-go.sh. Settings: go-frame-installed.env, kept as
+# /var/lib/lkg/config/go-frame-home/go-frame.env.
+# Everything it uses is on the settings partition (/var/lib/lkg/config: ext4, always mounted) or in
+# the permanent layer, never on the data partition: the Go unmounts that for its USB-disk mode and
+# refuses the mode while a process holds it.
+[Unit]
+Description=Go Frame: the Go's screen in Apple Home (living frame)
+Wants=network-online.target user@1000.service
+After=network-online.target user@1000.service avahi-daemon.service
+RequiresMountsFor=/var/lib/lkg/config/go-frame-home
+
+[Service]
+Type=simple
+User=lkg
+Group=lkg
+UMask=0077
+WorkingDirectory=/var/lib/lkg/config/go-frame-home
+EnvironmentFile=/var/lib/lkg/config/go-frame-home/go-frame.env
+ExecStart=/usr/local/lib/go-frame-home/node /var/lib/lkg/config/go-frame-home/app/homekit/src/goFrame/main.ts
+Restart=always
+RestartSec=10
+Nice=5
+StandardOutput=append:/var/lib/lkg/config/go-frame-home/helper.log
+StandardError=append:/var/lib/lkg/config/go-frame-home/helper.log
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,71 @@
+diff --git a/lkg-player/src/config.c b/lkg-player/src/config.c
+index ca3a093..eadd48a 100644
+--- a/lkg-player/src/config.c
++++ b/lkg-player/src/config.c
+@@ -334,6 +334,14 @@ int config_load_media(const char *json_path, MediaConfig *out, Decoder *decoder,
+     if (json_boolean(json, "movie", &flag))
+         out->quilt.movie = flag;
+     out->quilt.clamp_edges = !out->quilt.movie;
++    if (json_key(json, "repeat")) {
++        if (json_number(json, "repeat", &value) && value >= 1 && value <= 1000000 &&
++            floor(value) == value)
++            out->repeat = (int)value;
++        else
++            fprintf(stderr, "lkg-player: ignoring invalid repeat in %s "
++                    "(must be a whole number of at least 1)\n", json_path);
++    }
+ 
+     out->media_path = strndup(json_path, path_length - 5);
+     if (!out->media_path) {
+diff --git a/lkg-player/src/player.h b/lkg-player/src/player.h
+index 3e512a4..8f8f9ea 100644
+--- a/lkg-player/src/player.h
++++ b/lkg-player/src/player.h
+@@ -43,6 +43,7 @@ typedef struct {
+     int cached_plain;
+     QuiltConfig quilt;
+     int plain;
++    int repeat;
+ } MediaConfig;
+ 
+ typedef struct {
+diff --git a/lkg-player/src/slideshow.c b/lkg-player/src/slideshow.c
+index 002d5a6..6e7c22f 100644
+--- a/lkg-player/src/slideshow.c
++++ b/lkg-player/src/slideshow.c
+@@ -38,6 +38,8 @@ typedef struct {
+     uint64_t frame_number;
+     double started;
+     double image_deadline;
++    int repeat;
++    int plays;
+ } Current;
+ 
+ static volatile sig_atomic_t worker_stopped;
+@@ -588,6 +590,8 @@ static int current_load_cached(Current *current, Renderer *renderer, const char
+                           renderer, error, error_size) != 0)
+         goto cleanup;
+     current->movie = media.quilt.movie;
++    current->repeat = media.repeat;
++    current->plays = 1;
+     if (media.plain && media.quilt.movie && current->decoder.hevc && !media.cached_path) {
+         result = 1;
+         goto cleanup;
+@@ -938,7 +942,8 @@ int slideshow_run(const char *playlist_path, const char *calibration_path,
+             if (frame_result == 0) {
+                 int load_result;
+                 size_t target = (index + 1) % playlist.count;
+-                if (manual || monotonic_seconds() < current.image_deadline) {
++                if (manual || (current.repeat > 0 ? current.plays < current.repeat :
++                               monotonic_seconds() < current.image_deadline)) {
+                     int restart_result;
+                     restart_result = current.decoder.hardware ?
+                         gstreamer_restart(&current.decoder) :
+@@ -954,6 +959,7 @@ int slideshow_run(const char *playlist_path, const char *calibration_path,
+                     }
+                     current.frame_number = 0;
+                     current.started = monotonic_seconds();
++                    ++current.plays;
+                     continue;
+                 }
+                 decoder_stop(&current.decoder);

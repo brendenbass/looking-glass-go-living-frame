@@ -1,0 +1,58 @@
+# Living frame: what never goes into git.
+
+# --- Secrets. Never commit, never copy. ---
+# The owner's Cerebras key.
+.env
+.env.*
+!.env.example
+# The G100 camera's user name and password.
+*.local.env
+kiosk/camera.local.env
+# Apple Home pairing keys and setup code.
+homekit/.persist/
+# Claude's per-machine settings.
+.claude/settings.local.json
+# Builders' own working copies of the repo.
+.claude/worktrees/
+
+# --- What the frame writes while it runs. ---
+kiosk/.run/
+kiosk/.chrome-profile/
+kiosk/logs/
+director/data/
+# The daily weather show job: its logs, run state, renders and clip store (weather-show/daily/README.md).
+weather-show/daily/logs/
+weather-show/daily/state/
+weather-show/daily/renders/
+weather-show/daily/store/
+.tmp-test/
+
+# --- Installed and built things (npm install and a build bring them back). ---
+node_modules/
+dist/
+*.tmp
+.DS_Store
+# The Go player's upstream source (a clone; go-player/build.sh clones it again)
+# and the build output folder.
+go-player/upstream/
+go-player/out/
+
+# --- Generated pictures, recordings and bench reports (the bench makes them again). ---
+character-lab/captures/
+character-lab/reports/
+loops/out/
+
+# --- Kept on disk, not in git. ---
+# Dated archives from before git existed (182 MB).
+backups/
+# A separate project with its own git history.
+liteforms-web/
+# A stray empty folder.
+character-lab/1/
+# Python leaves these inside the Blender skills when they run.
+__pycache__/
+
+# --- Your own settings: never commit. ---
+weather-show/daily/location.local.json
+# Your Go's own calibration (tools/get-calibration.mjs writes it).
+living-frame/src/calibration/saved-calibration.json

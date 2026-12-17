@@ -1,0 +1,178 @@
+#!/usr/bin/env node
+// A stand-in for ./frame, for testing the Dock app without touching the owner's frame.
+// It answers readiness, source queries and mutations, and stop. It starts or stops nothing.
+//
+// Its `ready --json` answers are the real launcher's words: each step of a scenario is a
+// made-up status object (the real shape from kiosk/fixtures/status-2026-11-27.json, changed a
+// little) judged by the real kiosk/lib/ready.mjs.
+//
+// Environment:
+//   STUB_FRAME_SCENARIO  one of the names in SCENARIOS below
+//   STUB_FRAME_STATE     a scratch folder where the stub keeps its place (required)
+//
+// No file extension on purpose: `node --test` runs every .js/.mjs file under a test/ folder.
+
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { judgeReady, readyExitCode } from "../../lib/ready.mjs";
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const FIXTURE = path.join(HERE, "..", "..", "fixtures", "status-2026-11-27.json");
+const base = JSON.parse(fs.readFileSync(FIXTURE, "utf8"));
+const NOW = base.startedAt + base.uptimeMs;
+
+/** The real status as if up for `s` seconds, then changed by `spoil`. */
+function up(s, spoil = () => {}) {
+  const st = structuredClone(base);
+  st.uptimeMs = s * 1000;
+  st.startedAt = NOW - s * 1000;
+  st.chrome.launchedAt = NOW - s * 1000 + 100;
+  spoil(st);
+  return st;
+}
+const noPage = (st) => {
+  st.chrome.heartbeat = { lastAgoMs: null, anyAgoMs: null, pixelExact: null, notExactForMs: null };
+  st.chrome.front = null;
+  st.heartbeat = null;
+  st.camera.state = "relay starting";
+};
+const noCamera = (st) => {
+  st.camera.state = "waiting for the camera stream";
+  if (st.heartbeat) Object.assign(st.heartbeat.body, { camera: "connecting", mic: "connecting" });
+};
+const battery = (st) => {
+  st.power = { source: "battery", percent: 76, state: "discharging", hasBattery: true };
+};
+const noGo = (st) => {
+  st.chrome.go = null;
+  st.chrome.pid = null;
+  st.chrome.front = null;
+};
+const hologramIdle = (st) => {
+  st.heartbeat.body.hologram = "idle";
+};
+
+const STOPPED = { running: false };
+
+// Each scenario: running at first or not, and the statuses `ready` walks through once running.
+const SCENARIOS = {
+  // Click with the frame stopped: start, then up step by step, then ready.
+  "start-then-ready": { running: false, steps: [up(1, noPage), up(8, noCamera), up(16, noCamera), up(23)] },
+  // Start; the camera never arrives: ready without camera after the grace period.
+  "start-then-no-camera": { running: false, steps: [up(1, noPage), up(16, noCamera), up(46, noCamera)] },
+  // Start on battery: blocked from the first answer on (the app keeps waiting, then says so).
+  "start-then-blocked": { running: false, steps: [up(1, (st) => { noPage(st); battery(st); }), up(9, battery)] },
+  // Start without the Go plugged in.
+  "start-then-no-go": { running: false, steps: [up(2, noGo), up(12, noGo)] },
+  // Start; the hologram never comes up.
+  "start-then-no-hologram": { running: false, steps: [up(10, hologramIdle), up(80, hologramIdle)] },
+  // Start fails.
+  "start-fails": { running: false, startFails: true, steps: [] },
+  // Click with the frame already running and fine (the dialog offers Stop the Frame and OK).
+  "already-running": { running: true, steps: [up(3600)] },
+  // Already running and on battery.
+  "already-running-blocked": { running: true, steps: [up(3600, battery)] },
+  // Already running; Stop the Frame is pressed; afterwards `ready` says stopped.
+  "stopped-after-stop": { running: true, steps: [up(3600)] },
+  "switch-while-starting": { running: true, steps: [up(1, noPage), up(23)] },
+  "laptop-running": { running: true, active: "laptop", steps: [up(23)] },
+  "laptop-saved": { running: false, saved: "laptop", steps: [up(23)] },
+  "laptop-mic-missing": { running: false, steps: [up(60, (st) => { st.heartbeat.body.mic = "no microphone"; })] },
+  "laptop-permission-denied": { running: false, steps: [up(60, (st) => { st.heartbeat.body.camera = "denied"; })] },
+  "laptop-stale": { running: false, steps: [up(80, (st) => {
+    st.chrome.heartbeat.lastAgoMs = 30_000;
+    st.heartbeat.receivedAgoMs = 30_000;
+  })] },
+  "switch-stop-fails": { running: true, stopFails: true, steps: [up(23)] },
+  "legacy-running": { running: true, active: "custom", canSwitch: false, steps: [up(23)] },
+};
+
+const scenarioName = process.env.STUB_FRAME_SCENARIO ?? "";
+const stateDir = process.env.STUB_FRAME_STATE ?? "";
+const scenario = SCENARIOS[scenarioName];
+if (!scenario || !stateDir) {
+  console.error(`stub frame: set STUB_FRAME_SCENARIO (${Object.keys(SCENARIOS).join(", ")}) and STUB_FRAME_STATE`);
+  process.exit(9);
+}
+fs.mkdirSync(stateDir, { recursive: true });
+const stateFile = path.join(stateDir, "stub-state.json");
+let state;
+try {
+  state = JSON.parse(fs.readFileSync(stateFile, "utf8"));
+} catch {
+  state = { running: scenario.running, active: scenario.active ?? "aqara", saved: scenario.saved ?? null, step: 0, calls: [] };
+}
+const save = () => fs.writeFileSync(stateFile, JSON.stringify(state, null, 2));
+const labels = { aqara: "Aqara G100", laptop: "MacBook camera and microphone", custom: "Custom camera and microphone settings" };
+
+const args = process.argv.slice(2);
+state.calls.push(args.join(" "));
+const cmd = args[0];
+
+if (cmd === "ready" && args.includes("--json")) {
+  let status = STOPPED;
+  if (state.running) {
+    status = structuredClone(scenario.steps[Math.min(state.step, scenario.steps.length - 1)] ?? STOPPED);
+    const laptop = state.active === "laptop";
+    status.source = {
+      active: state.active,
+      label: labels[state.active],
+      camera: laptop ? "device" : "network",
+      mic: laptop ? "device" : "network",
+      builtIn: laptop,
+      cameraEnabled: true,
+      micEnabled: true,
+      requiresOpenLid: laptop,
+    };
+    if (laptop && status.heartbeat) {
+      Object.assign(status.heartbeat.body, { builtIn: true, cameraSource: "device", micSource: "device" });
+    }
+    state.step += 1;
+  }
+  const r = judgeReady(status, NOW);
+  save();
+  console.log(JSON.stringify(r, null, 2));
+  process.exit(readyExitCode(r));
+} else if (cmd === "source" && args[1] === "--json") {
+  save();
+  console.log(JSON.stringify({
+    running: state.running,
+    active: state.running ? state.active : null,
+    activeLabel: state.running ? labels[state.active] : null,
+    saved: state.saved,
+    canSwitch: state.running && scenario.canSwitch !== false,
+  }));
+} else if (cmd === "source" && ["laptop", "aqara"].includes(args[1])) {
+  state.saved = args[1];
+  if (state.running && scenario.stopFails) {
+    save();
+    console.error("The existing frame did not stop. Try ./frame stop before switching. (stub)");
+    process.exit(1);
+  }
+  if (scenario.startFails) {
+    save();
+    console.log("The frame did not start. See kiosk/logs/frame.log and kiosk/logs/frame.out.log. (stub)");
+    process.exit(1);
+  }
+  state.running = true;
+  state.active = args[1];
+  state.step = 0;
+  console.log("The frame is running in the background (pid 4242). (stub)");
+  save();
+  process.exit(0);
+} else if (cmd === "stop") {
+  if (scenario.stopFails) {
+    save();
+    console.error("The existing frame did not stop. (stub)");
+    process.exit(1);
+  }
+  console.log(state.running ? "Stopping the frame (pid 4242)... (stub)\nThe frame has stopped." : "The frame is not running. (stub)");
+  state.running = false;
+  save();
+  process.exit(0);
+} else {
+  save();
+  console.error(`stub frame: the Dock app should not call "${args.join(" ")}"`);
+  process.exit(9);
+}

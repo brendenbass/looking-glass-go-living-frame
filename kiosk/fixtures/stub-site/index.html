@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Frame stub page</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #101418; color: #e8eef2; font: 28px/1.35 -apple-system, system-ui, sans-serif; overflow: hidden; }
+  #frame { position: fixed; inset: 0; border: 8px solid #3fd28b; box-sizing: border-box; pointer-events: none; }
+  #frame.bad { border-color: #ff5a4f; }
+  main { padding: 48px; }
+  h1 { font-size: 44px; margin: 0 0 24px; }
+  .big { font-size: 64px; font-weight: 700; }
+  video { width: 100%; max-width: 1280px; background: #000; display: block; margin: 24px 0; }
+  #meter { height: 40px; background: #222; border-radius: 8px; overflow: hidden; }
+  #meter > div { height: 100%; width: 0; background: #3fd28b; transition: width 80ms linear; }
+  pre { font-size: 22px; white-space: pre-wrap; }
+</style>
+</head>
+<body>
+<div id="frame"></div>
+<main>
+  <h1>Frame stub page (kiosk test)</h1>
+  <div class="big" id="size">…</div>
+  <div id="where">…</div>
+  <video id="video" muted autoplay playsinline></video>
+  <div id="meter"><div></div></div>
+  <pre id="info"></pre>
+</main>
+<canvas id="canvas" width="1280" height="720" style="display:none"></canvas>
+<script src="stub.js"></script>
+</body>
+</html>

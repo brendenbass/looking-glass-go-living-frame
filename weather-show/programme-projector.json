@@ -1,0 +1,31 @@
+{
+  "about": "Hologram programme (PLAN-show-structure.md, PLAN-morning-programme.md): the projector's own clips between the two home pictures. Home 1 is the empty shelf (the page with the cat hidden and no scene settings draws the same picture); Home 2 is the projector up, its full beam (beam=full: one beam for every hologram and day) open and steady, nothing shown. 01-home1: one second of the empty shelf. 02-up: the projector rises out of the board, its light flickers on as a short low ray, pulses, and opens into the full beam (the weather show's rise and loading light, at its own place, no cat, no button). 03-home2: one turn of Home 2 (loops). 04-down: the full beam closes, the light goes out, the projector sinks; the empty shelf again. Home 2 is at frames 240 and 660 (phaseFrame + whole turns), where the hologram's clock is at the same point as in every hologram's script. Film with --no-cat, as programme-temps.json.",
+  "fps": 30,
+  "page": "weather=1&beam=full&turnS=14&puckX=0&puckZ=-1.3",
+  "cycleFrames": 870,
+  "prerollCycles": 1,
+  "cat": { "home": { "x": 1.485, "z": 0 }, "breathFrames": 30, "start": [], "events": [] },
+  "hologram": {
+    "kind": "programme",
+    "phaseFrame": 240,
+    "projector": {
+      "rise": [45, 105],
+      "loading": [110, 150],
+      "expand": [190, 235],
+      "close": [670, 705],
+      "lightOff": [700, 730],
+      "sink": [735, 785]
+    },
+    "spin": { "from": 240, "turns": 1, "ease": 0, "mode": "hold" }
+  },
+  "clips": [
+    { "name": "01-home1", "from": 0, "to": 30, "repeat": 1 },
+    { "name": "02-up", "from": 30, "to": 240, "repeat": 1 },
+    { "name": "03-home2", "from": 240, "to": 660, "repeat": 1 },
+    { "name": "04-down", "from": 660, "to": 870, "repeat": 1 }
+  ],
+  "checks": [
+    { "at": 130, "what": "the projector up, the loading light on" },
+    { "at": 240, "what": "Home 2" }
+  ]
+}

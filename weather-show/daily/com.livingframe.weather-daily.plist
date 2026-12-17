@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  The daily weather show job, every day at 05:00 (a run missed while the Mac sleeps happens when it
+  wakes). A template: install.sh fills in __NODE__, __DAILY__ and __ROOT__ and copies it to
+  ~/Library/LaunchAgents/. Installing it is the owner's call. See README.md in this folder.
+-->
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>com.livingframe.weather-daily</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>__NODE__</string>
+    <string>__DAILY__/run.mjs</string>
+  </array>
+  <key>WorkingDirectory</key>
+  <string>__ROOT__</string>
+  <key>StartCalendarInterval</key>
+  <dict>
+    <key>Hour</key>
+    <integer>5</integer>
+    <key>Minute</key>
+    <integer>0</integer>
+  </dict>
+  <key>RunAtLoad</key>
+  <false/>
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>PATH</key>
+    <string>/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
+  </dict>
+  <key>StandardOutPath</key>
+  <string>__DAILY__/logs/launchd.log</string>
+  <key>StandardErrorPath</key>
+  <string>__DAILY__/logs/launchd.log</string>
+</dict>
+</plist>

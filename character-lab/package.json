@@ -1,0 +1,24 @@
+{
+  "name": "character-lab",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Neutral test bench for comparing code-built 3D characters.",
+  "scripts": {
+    "dev": "vite --port 5175 --strictPort",
+    "build": "tsc --noEmit && vite build",
+    "typecheck": "tsc --noEmit",
+    "check": "node scripts/check.mjs",
+    "test": "vitest run checks/bench.test.ts"
+  },
+  "dependencies": {
+    "three": "0.184.0"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.6",
+    "@types/three": "0.184.0",
+    "typescript": "7.0.2",
+    "vite": "8.3.8",
+    "vitest": "5.1.1"
+  }
+}

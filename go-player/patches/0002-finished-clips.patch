@@ -1,0 +1,158 @@
+diff --git a/lkg-player/src/config.c b/lkg-player/src/config.c
+index eadd48a..a21fe65 100644
+--- a/lkg-player/src/config.c
++++ b/lkg-player/src/config.c
+@@ -241,6 +241,19 @@ static int config_probe_video(const char *json_path, MediaConfig *out, Decoder *
+     return 0;
+ }
+ 
++static void config_read_repeat(const char *json, const char *json_path, MediaConfig *out)
++{
++    double value;
++    if (!json_key(json, "repeat"))
++        return;
++    if (json_number(json, "repeat", &value) && value >= 1 && value <= 1000000 &&
++        floor(value) == value)
++        out->repeat = (int)value;
++    else
++        fprintf(stderr, "lkg-player: ignoring invalid repeat in %s "
++                "(must be a whole number of at least 1)\n", json_path);
++}
++
+ int config_load_media(const char *json_path, MediaConfig *out, Decoder *decoder,
+                       const char *calibration_path, const char *cache_dir,
+                       Renderer *progress_renderer, char *error, size_t error_size)
+@@ -259,6 +272,18 @@ int config_load_media(const char *json_path, MediaConfig *out, Decoder *decoder,
+         return -1;
+     }
+     if (access(json_path, F_OK) != 0 && errno == ENOENT) {
++        json = NULL;
++    } else {
++        json = read_text_file(json_path, error, error_size);
++        if (!json)
++            return -1;
++    }
++    /* No sidecar, or a sidecar saying "finished": true (a picture already made
++       for this screen): play the media file as it is; only "repeat" is read. */
++    if (!json || (json_boolean(json, "finished", &flag) && flag)) {
++        if (json)
++            config_read_repeat(json, json_path, out);
++        free(json);
+         out->plain = 1;
+         out->quilt.columns = 1;
+         out->quilt.rows = 1;
+@@ -283,9 +308,6 @@ int config_load_media(const char *json_path, MediaConfig *out, Decoder *decoder,
+         config_apply_spatial(out, decoder);
+         return 0;
+     }
+-    json = read_text_file(json_path, error, error_size);
+-    if (!json)
+-        return -1;
+ 
+     settings = json_key(json, "quilt_settings");
+     if (!settings || !positive_int(settings, "viewX", &out->quilt.columns) ||
+@@ -334,14 +356,7 @@ int config_load_media(const char *json_path, MediaConfig *out, Decoder *decoder,
+     if (json_boolean(json, "movie", &flag))
+         out->quilt.movie = flag;
+     out->quilt.clamp_edges = !out->quilt.movie;
+-    if (json_key(json, "repeat")) {
+-        if (json_number(json, "repeat", &value) && value >= 1 && value <= 1000000 &&
+-            floor(value) == value)
+-            out->repeat = (int)value;
+-        else
+-            fprintf(stderr, "lkg-player: ignoring invalid repeat in %s "
+-                    "(must be a whole number of at least 1)\n", json_path);
+-    }
++    config_read_repeat(json, json_path, out);
+ 
+     out->media_path = strndup(json_path, path_length - 5);
+     if (!out->media_path) {
+diff --git a/lkg-player/src/slideshow.c b/lkg-player/src/slideshow.c
+index 6e7c22f..e37a2b2 100644
+--- a/lkg-player/src/slideshow.c
++++ b/lkg-player/src/slideshow.c
+@@ -485,6 +485,18 @@ static void current_clear(Current *current)
+     current->decoder.fd = -1;
+ }
+ 
++/* A video exactly the screen's height, and as wide as the screen or padded up to
++   the next multiple of 64 pixels like the Go's own prepared clips (1440 or 1472
++   for 1440x2560), shown one video pixel per screen pixel. */
++static int screen_sized_video(const Decoder *decoder, const Renderer *renderer)
++{
++    int width = renderer_width(renderer);
++    int height = renderer_height(renderer);
++    return width > 0 && height > 0 && !decoder->rotated_90 && !decoder->stereo &&
++           decoder->height == height && decoder->width >= width &&
++           decoder->width <= ((width + 63) & ~63);
++}
++
+ static int current_load_plain(Current *current, Renderer *renderer, const MediaConfig *media,
+                               const char *json_path, const char *calibration_path,
+                               const char *cache_dir, char *error, size_t error_size)
+@@ -492,6 +504,8 @@ static int current_load_plain(Current *current, Renderer *renderer, const MediaC
+     volatile sig_atomic_t stopped = 0;
+     if (media->quilt.movie) {
+         QuiltConfig plain;
++        int mode = 5;
++        int drawn;
+         if (media->cached_path) {
+             if (decoder_probe_cached(&current->decoder, media->cached_path, error, error_size) != 0)
+                 return -1;
+@@ -511,18 +525,53 @@ static int current_load_plain(Current *current, Renderer *renderer, const MediaC
+         }
+         plain = media->quilt;
+         plain.aspect = (float)current->decoder.width / current->decoder.height;
++        /* A finished H.264 picture made for this screen (for example an interlaced
++           1440x2560 clip from a Mac) is drawn like a prepared clip: mode 4, the
++           graphics route, which keeps the last frame on screen at a change of clip.
++           Mode 5, the video layer, is switched off between clips (a black gap). */
++        if (!media->cached_path && !current->decoder.hevc &&
++            screen_sized_video(&current->decoder, renderer)) {
++            QuiltConfig direct = {
++                .columns = 1, .rows = 1, .views = 1,
++                .aspect = 1440.0f / 2560.0f, .zoom = 1.0f
++            };
++            plain = direct;
++            mode = 4;
++        }
+         decoder_configure_nv12(&current->decoder);
+         if (renderer_reconfigure(renderer, current->decoder.width, current->decoder.height,
+-                                 &plain, 5, error, error_size) != 0)
++                                 &plain, mode, error, error_size) != 0)
+             return -1;
+         if (decoder_start(&current->decoder, error, error_size) != 0 ||
+-            decoder_read_frame(&current->decoder, NULL) != 1 ||
+-            renderer_draw_dma(renderer, &current->decoder, error, error_size) != 0) {
++            decoder_read_frame(&current->decoder, NULL) != 1) {
++            decoder_stop(&current->decoder);
++            if (!error[0])
++                set_error(error, error_size, "Failed to play plain video");
++            return -1;
++        }
++        drawn = renderer_draw_dma(renderer, &current->decoder, error, error_size) == 0;
++        if (!drawn && mode == 4) {
++            /* If the graphics route cannot take this video, use the video layer as before. */
++            fprintf(stderr, "lkg-player: graphics route failed for %s (%s); "
++                    "using the video layer\n", current->decoder.path, error);
++            error[0] = '\0';
++            plain = media->quilt;
++            plain.aspect = (float)current->decoder.width / current->decoder.height;
++            mode = 5;
++            drawn = renderer_reconfigure(renderer, current->decoder.width,
++                                         current->decoder.height, &plain, mode,
++                                         error, error_size) == 0 &&
++                    renderer_draw_dma(renderer, &current->decoder, error, error_size) == 0;
++        }
++        if (!drawn) {
+             decoder_stop(&current->decoder);
+             if (!error[0])
+                 set_error(error, error_size, "Failed to play plain video");
+             return -1;
+         }
++        if (mode == 4)
++            printf("Finished video through the graphics route (mode 4): %s\n",
++                   current->decoder.path);
+     } else {
+         int streamed;
+         if (decoder_probe_image(&current->decoder, media->media_path, error, error_size) != 0)

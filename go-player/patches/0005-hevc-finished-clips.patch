@@ -1,0 +1,560 @@
+diff --git a/lkg-player/src/config.c b/lkg-player/src/config.c
+index 717f3e8..490f71b 100644
+--- a/lkg-player/src/config.c
++++ b/lkg-player/src/config.c
+@@ -211,6 +211,7 @@ static int config_probe_video(const char *json_path, MediaConfig *out, Decoder *
+ {
+     char buffer[PATH_MAX];
+     const char *selected = media_cache_dir(json_path, cache_dir, buffer, sizeof(buffer));
++    int probed = 0;
+     int found = find_cached_video(json_path, calibration_path, out->media_path,
+                                   selected, &out->cached_path, error, error_size);
+     if (found < 0)
+@@ -220,6 +221,26 @@ static int config_probe_video(const char *json_path, MediaConfig *out, Decoder *
+         out->cached_plain = 0;
+         return 0;
+     }
++    if (out->plain && out->finished) {
++        /* 0005: a finished H.265 clip in the format the Go decodes in hardware is
++           played as it is. Its transcoded copy ("preparing") is not looked for. */
++        const char *refusal;
++        if (decoder_probe(decoder, out->media_path, error, error_size) != 0)
++            return -1;
++        probed = 1;
++        if (decoder->hevc) {
++            refusal = hevc_finished_refusal(&decoder->hevc_info, decoder->width,
++                                            decoder->height);
++            if (!refusal && !decoder->stereo) {
++                out->hevc_direct = 1;
++                decoder->movie = out->quilt.movie;
++                return 0;
++            }
++            if (refusal)
++                fprintf(stderr, "lkg-player: %s is H.265 but %s; it is prepared as before\n",
++                        out->media_path, refusal);
++        }
++    }
+     if (out->plain) {
+         found = find_cached_plain_video(json_path, calibration_path, out->media_path,
+                                         selected, &out->cached_path, error, error_size);
+@@ -234,7 +255,7 @@ static int config_probe_video(const char *json_path, MediaConfig *out, Decoder *
+         renderer_begin_progress(progress_renderer, 1);
+         renderer_progress(progress_renderer, 0);
+     }
+-    if (decoder_probe(decoder, out->media_path, error, error_size) != 0)
++    if (!probed && decoder_probe(decoder, out->media_path, error, error_size) != 0)
+         return -1;
+     decoder->movie = out->quilt.movie;
+     config_apply_spatial(out, decoder);
+@@ -298,6 +319,7 @@ int config_load_media(const char *json_path, MediaConfig *out, Decoder *decoder,
+        are read. */
+     if (!json || (json_boolean(json, "finished", &flag) && flag)) {
+         if (json) {
++            out->finished = 1;
+             config_read_repeat(json, json_path, out);
+             config_read_wide(json, json_path, out);
+         }
+diff --git a/lkg-player/src/gstreamer.c b/lkg-player/src/gstreamer.c
+index 6a0e7b9..4ecc903 100644
+--- a/lkg-player/src/gstreamer.c
++++ b/lkg-player/src/gstreamer.c
+@@ -17,6 +17,28 @@ static gboolean propose_allocation(GstAppSink *sink, GstQuery *query, gpointer u
+     return TRUE;
+ }
+ 
++/* 0005: the hardware H.265 decoder. The v4l2codecs plugin registers its
++   decoders from the video device it finds when it is scanned; a registry cache
++   written where that device was missing lists none of them (the Go's own
++   read-only layer holds such a cache). Loading the plugin in this process
++   registers what the device offers now, whatever the cache says. */
++static int gstreamer_have_hevc_decoder(void)
++{
++    GstElementFactory *factory = gst_element_factory_find("v4l2slh265dec");
++    if (!factory) {
++        GstPlugin *plugin = gst_plugin_load_by_name("v4l2codecs");
++        if (plugin)
++            gst_object_unref(plugin);
++        factory = gst_element_factory_find("v4l2slh265dec");
++        fprintf(stderr, "lkg-player: v4l2slh265dec was not in the GStreamer registry; "
++                "%s after loading v4l2codecs\n", factory ? "found" : "still missing");
++    }
++    if (!factory)
++        return 0;
++    gst_object_unref(factory);
++    return 1;
++}
++
+ static int gstreamer_start_state(Decoder *decoder, GstState initial_state,
+                                  char *error, size_t error_size)
+ {
+@@ -25,16 +47,24 @@ static int gstreamer_start_state(Decoder *decoder, GstState initial_state,
+     GstElement *sink;
+     GstAppSinkCallbacks callbacks;
+     GError *gst_error = NULL;
+-    char *description = g_strdup_printf(
++    char *description;
++
++    gst_init(NULL, NULL);
++    if (decoder->hevc && !gstreamer_have_hevc_decoder()) {
++        set_error(error, error_size, "The hardware H.265 decoder (v4l2slh265dec) is not available");
++        return -1;
++    }
++    /* H.265 (0005: finished clips; any other H.265 is prepared to H.264 first)
++       takes the same route as H.264: hardware decoder, DMA-BUF frames. */
++    description = g_strdup_printf(
+         "filesrc name=src ! qtdemux name=demux "
+-        "demux. ! queue ! h264parse ! v4l2slh264dec ! "
++        "demux. ! queue ! %s ! "
+         "video/x-raw(memory:DMABuf),format=DMA_DRM ! "
+         "appsink name=sink sync=true emit-signals=false max-buffers=1 drop=true %s",
++        decoder->hevc ? "h265parse ! v4l2slh265dec" : "h264parse ! v4l2slh264dec",
+         decoder->has_audio ?
+             "demux. ! queue ! decodebin ! audioconvert ! audioresample ! "
+             "audio/x-raw,format=S32LE,rate=48000,channels=2 ! pulsesink" : "");
+-
+-    gst_init(NULL, NULL);
+     pipeline = gst_parse_launch(description, &gst_error);
+     g_free(description);
+     if (gst_error || !pipeline) {
+diff --git a/lkg-player/src/hevc_check.h b/lkg-player/src/hevc_check.h
+new file mode 100644
+index 0000000..950c358
+--- /dev/null
++++ b/lkg-player/src/hevc_check.h
+@@ -0,0 +1,228 @@
++#ifndef LKG_HEVC_CHECK_H
++#define LKG_HEVC_CHECK_H
++
++/* Patch 0005: is a finished clip's H.265 stream one the Go decodes in hardware
++   and the player can draw like a finished H.264 clip? Read from the MP4 sample
++   entry's hvcC box (ISO/IEC 14496-15) and the sequence parameter set in it
++   (H.265 7.3.2.2). Plain C with no other dependency, so it can be tested on its
++   own (go-player/test/hevc_check_test.c). */
++
++#include <stddef.h>
++#include <stdint.h>
++
++typedef struct {
++    int parsed;                 /* 1 when the hvcC and its SPS were read in full */
++    int profile_space;
++    int profile_idc;            /* general_profile_idc: 1 = Main */
++    uint32_t profile_compat;    /* general_profile_compatibility_flag[0..31], flag[0] in bit 31 */
++    int level_idc;              /* general_level_idc (30 x level: 153 = 5.1) */
++    int chroma_format_idc;      /* 1 = 4:2:0 */
++    int bit_depth_luma;
++    int bit_depth_chroma;
++    int width;                  /* pic_width_in_luma_samples */
++    int height;                 /* pic_height_in_luma_samples */
++    int cropped;                /* a conformance window with any offset */
++    int max_sub_layers;
++    int max_dec_pic_buffering;  /* pictures the decoder holds (highest sub-layer) */
++    int max_num_reorder_pics;   /* largest over the sub-layers; 0 = no frame reordering (no B-frames) */
++} HevcStreamInfo;
++
++typedef struct {
++    const uint8_t *data;
++    size_t size;
++    size_t bit;
++    int overrun;
++} HevcBits;
++
++static inline uint32_t hevc_bits_read(HevcBits *b, int count)
++{
++    uint32_t value = 0;
++    int i;
++    for (i = 0; i < count; ++i) {
++        if (b->bit >= b->size * 8) {
++            b->overrun = 1;
++            return 0;
++        }
++        value = (value << 1) | ((b->data[b->bit / 8] >> (7 - b->bit % 8)) & 1u);
++        b->bit++;
++    }
++    return value;
++}
++
++static inline void hevc_bits_skip(HevcBits *b, size_t count)
++{
++    if (b->bit + count > b->size * 8) {
++        b->overrun = 1;
++        b->bit = b->size * 8;
++        return;
++    }
++    b->bit += count;
++}
++
++/* ue(v); values above 2^31 - 2 count as an overrun (no real SPS has them). */
++static inline uint32_t hevc_bits_ue(HevcBits *b)
++{
++    int zeros = 0;
++    while (!b->overrun && hevc_bits_read(b, 1) == 0) {
++        if (++zeros > 30) {
++            b->overrun = 1;
++            return 0;
++        }
++    }
++    if (b->overrun)
++        return 0;
++    return ((1u << zeros) - 1u) + hevc_bits_read(b, zeros);
++}
++
++/* A NAL unit's payload without emulation prevention bytes (00 00 03 -> 00 00).
++   Returns the payload's length in out (at most out_size bytes are written). */
++static inline size_t hevc_unescape(const uint8_t *nal, size_t size, uint8_t *out, size_t out_size)
++{
++    size_t i, n = 0;
++    int zeros = 0;
++    for (i = 0; i < size && n < out_size; ++i) {
++        if (zeros >= 2 && nal[i] == 3) {
++            zeros = 0;
++            continue;
++        }
++        out[n++] = nal[i];
++        zeros = nal[i] == 0 ? zeros + 1 : 0;
++    }
++    return n;
++}
++
++/* The SPS (NAL unit type 33, with its two-byte header). 0 when read in full. */
++static inline int hevc_parse_sps(const uint8_t *nal, size_t size, HevcStreamInfo *info)
++{
++    uint8_t rbsp[512];
++    HevcBits b;
++    int sub_layers_minus1, i, first;
++    uint32_t value;
++    if (size < 3 || ((nal[0] >> 1) & 0x3f) != 33)
++        return -1;
++    b.data = rbsp;
++    b.size = hevc_unescape(nal + 2, size - 2, rbsp, sizeof(rbsp));
++    b.bit = 0;
++    b.overrun = 0;
++    hevc_bits_read(&b, 4);                              /* sps_video_parameter_set_id */
++    sub_layers_minus1 = (int)hevc_bits_read(&b, 3);
++    hevc_bits_read(&b, 1);                              /* sps_temporal_id_nesting_flag */
++    /* profile_tier_level(1, sps_max_sub_layers_minus1) */
++    info->profile_space = (int)hevc_bits_read(&b, 2);
++    hevc_bits_read(&b, 1);                              /* general_tier_flag */
++    info->profile_idc = (int)hevc_bits_read(&b, 5);
++    info->profile_compat = hevc_bits_read(&b, 16) << 16;
++    info->profile_compat |= hevc_bits_read(&b, 16);
++    hevc_bits_skip(&b, 48);                             /* source and constraint flags */
++    info->level_idc = (int)hevc_bits_read(&b, 8);
++    {
++        int profile_present[8] = {0}, level_present[8] = {0};
++        for (i = 0; i < sub_layers_minus1; ++i) {
++            profile_present[i] = (int)hevc_bits_read(&b, 1);
++            level_present[i] = (int)hevc_bits_read(&b, 1);
++        }
++        if (sub_layers_minus1 > 0)
++            hevc_bits_skip(&b, (size_t)(8 - sub_layers_minus1) * 2);
++        for (i = 0; i < sub_layers_minus1; ++i) {
++            if (profile_present[i])
++                hevc_bits_skip(&b, 88);
++            if (level_present[i])
++                hevc_bits_skip(&b, 8);
++        }
++    }
++    hevc_bits_ue(&b);                                   /* sps_seq_parameter_set_id */
++    info->chroma_format_idc = (int)hevc_bits_ue(&b);
++    if (info->chroma_format_idc == 3)
++        hevc_bits_read(&b, 1);                          /* separate_colour_plane_flag */
++    info->width = (int)hevc_bits_ue(&b);
++    info->height = (int)hevc_bits_ue(&b);
++    info->cropped = 0;
++    if (hevc_bits_read(&b, 1)) {                        /* conformance_window_flag */
++        for (i = 0; i < 4; ++i)
++            if (hevc_bits_ue(&b) != 0)
++                info->cropped = 1;
++    }
++    value = hevc_bits_ue(&b);
++    info->bit_depth_luma = value > 16 ? 0 : (int)value + 8;
++    value = hevc_bits_ue(&b);
++    info->bit_depth_chroma = value > 16 ? 0 : (int)value + 8;
++    hevc_bits_ue(&b);                                   /* log2_max_pic_order_cnt_lsb_minus4 */
++    first = hevc_bits_read(&b, 1) ? 0 : sub_layers_minus1;
++    info->max_num_reorder_pics = 0;
++    for (i = first; i <= sub_layers_minus1; ++i) {
++        uint32_t dpb = hevc_bits_ue(&b) + 1u;
++        uint32_t reorder = hevc_bits_ue(&b);
++        hevc_bits_ue(&b);                               /* sps_max_latency_increase_plus1 */
++        if (i == sub_layers_minus1)
++            info->max_dec_pic_buffering = dpb > 64 ? 64 : (int)dpb;
++        if ((int)reorder > info->max_num_reorder_pics)
++            info->max_num_reorder_pics = reorder > 64 ? 64 : (int)reorder;
++    }
++    info->max_sub_layers = sub_layers_minus1 + 1;
++    return b.overrun ? -1 : 0;
++}
++
++/* The hvcC box's payload (after its 8-byte box header). 0 when it holds an SPS
++   that was read in full; info->parsed says the same. */
++static inline int hevc_parse_hvcc(const uint8_t *data, size_t size, HevcStreamInfo *info)
++{
++    size_t pos = 23;
++    int arrays, a;
++    HevcStreamInfo parsed = {0};
++    *info = parsed;
++    if (size < 23 || data[0] != 1)
++        return -1;
++    arrays = data[22];
++    for (a = 0; a < arrays; ++a) {
++        int type, count, n;
++        if (pos + 3 > size)
++            return -1;
++        type = data[pos] & 0x3f;
++        count = (data[pos + 1] << 8) | data[pos + 2];
++        pos += 3;
++        for (n = 0; n < count; ++n) {
++            size_t length;
++            if (pos + 2 > size)
++                return -1;
++            length = ((size_t)data[pos] << 8) | data[pos + 1];
++            pos += 2;
++            if (length > size - pos)
++                return -1;
++            if (type == 33 && !parsed.parsed) {
++                if (hevc_parse_sps(data + pos, length, &parsed) != 0)
++                    return -1;
++                parsed.parsed = 1;
++            }
++            pos += length;
++        }
++    }
++    if (!parsed.parsed)
++        return -1;
++    *info = parsed;
++    return 0;
++}
++
++/* NULL when the stream is what patch 0005 decodes in hardware and draws like a
++   finished H.264 clip: Main profile (8-bit 4:2:0), no frame reordering (no
++   B-frames: the Go's decoder mis-decodes H.264 B-frames, H.265 ones are
++   untried), and a picture exactly the sample entry's size (no cropping, which
++   the one-to-one graphics route cannot apply). Otherwise the reason, for the log. */
++static inline const char *hevc_finished_refusal(const HevcStreamInfo *info, int width, int height)
++{
++    if (!info->parsed)
++        return "its hvcC sequence parameter set could not be read";
++    if (info->profile_space != 0 ||
++        (info->profile_idc != 1 && !(info->profile_compat & (1u << 30))))
++        return "not Main profile";
++    if (info->chroma_format_idc != 1)
++        return "not 4:2:0";
++    if (info->bit_depth_luma != 8 || info->bit_depth_chroma != 8)
++        return "not 8-bit";
++    if (info->max_num_reorder_pics != 0)
++        return "it reorders frames (B-frames)";
++    if (info->cropped || info->width != width || info->height != height)
++        return "its coded picture is not its display size";
++    return NULL;
++}
++
++#endif
+diff --git a/lkg-player/src/main.c b/lkg-player/src/main.c
+index f350cfc..26d24d9 100644
+--- a/lkg-player/src/main.c
++++ b/lkg-player/src/main.c
+@@ -344,7 +344,14 @@ int main(int argc, char **argv)
+             if (decoder_probe_cached(&decoder, media.cached_path, error, sizeof(error)) != 0)
+                 goto fail;
+         }
+-        if (media.cached_path || !decoder.hevc) {
++        /* 0005: a finished H.265 clip in the Go's hardware format and of a finished
++           clip's size (as in slideshow.c) plays as H.264 does. */
++        int wide = media.quilt.wide > 1 ? media.quilt.wide : 1;
++        int hevc_direct = media.hevc_direct && !decoder.rotated_90 && !decoder.stereo &&
++                          decoder.height == calibration.screen_h &&
++                          decoder.width >= calibration.screen_w * wide &&
++                          decoder.width <= ((calibration.screen_w * wide + 63) & ~63);
++        if (media.cached_path || !decoder.hevc || hevc_direct) {
+             media.quilt.aspect = (float)decoder.width / decoder.height;
+             decoder_configure_nv12(&decoder);
+             cached_direct = 5;
+diff --git a/lkg-player/src/media.c b/lkg-player/src/media.c
+index 9be6ab0..1df87a7 100644
+--- a/lkg-player/src/media.c
++++ b/lkg-player/src/media.c
+@@ -182,6 +182,7 @@ typedef struct {
+     int rotated_90;
+     int unsupported;
+     int hevc;
++    HevcStreamInfo hevc_info;
+     int width;
+     int height;
+     uint32_t timescale;
+@@ -229,6 +230,10 @@ static void mp4_parse_stbl(const uint8_t *data, size_t start, size_t end, Mp4Tra
+                                 track->unsupported = 1;
+                                 return;
+                             }
++                            /* 0005: the H.265 stream's format, for finished clips */
++                            if (track->hevc && mp4_tag_is(ctag, "hvcC") &&
++                                !track->hevc_info.parsed)
++                                hevc_parse_hvcc(data + cps, cpe - cps, &track->hevc_info);
+                         }
+                     }
+                 } else if (track->is_audio) {
+@@ -448,6 +453,7 @@ static int probe_mp4_mov(Decoder *decoder, const char *path)
+     decoder->audio_aac = audio_aac;
+     decoder->rotated_90 = video.rotated_90;
+     decoder->hevc = video.hevc;
++    decoder->hevc_info = video.hevc_info;
+     decoder->yuv_bt709 = decoder->height >= 720;
+     decoder->read_size = (size_t)decoder->width * (size_t)decoder->height * 3;
+     decoder->frame_size = decoder->read_size;
+diff --git a/lkg-player/src/player.h b/lkg-player/src/player.h
+index 647a18b..3dc7eb4 100644
+--- a/lkg-player/src/player.h
++++ b/lkg-player/src/player.h
+@@ -6,6 +6,8 @@
+ #include <signal.h>
+ #include <sys/types.h>
+ 
++#include "hevc_check.h"
++
+ #define LKG_MAX_CHUNKS 8
+ 
+ typedef struct {
+@@ -45,6 +47,8 @@ typedef struct {
+     QuiltConfig quilt;
+     int plain;
+     int repeat;
++    int finished;    /* the sidecar says "finished": true */
++    int hevc_direct; /* 0005: a finished H.265 clip in the format the Go decodes in hardware */
+ } MediaConfig;
+ 
+ typedef struct {
+@@ -68,6 +72,7 @@ typedef struct {
+     int rotated_90;
+     int heic;
+     int hevc;
++    HevcStreamInfo hevc_info; /* 0005: from the MP4's hvcC (parsed = 0 if not read) */
+     int spatial;
+     int stereo;
+     int stereo_left_index;
+diff --git a/lkg-player/src/slideshow.c b/lkg-player/src/slideshow.c
+index 36037bc..f7fc299 100644
+--- a/lkg-player/src/slideshow.c
++++ b/lkg-player/src/slideshow.c
+@@ -123,6 +123,36 @@ static void worker_signal(int signal_number)
+     worker_stopped = 1;
+ }
+ 
++/* A video of a size the screen shows one video pixel per screen pixel (see
++   screen_sized_video), for a screen screen_w x screen_h. */
++static int screen_sized_dims(const Decoder *decoder, int screen_w, int screen_h, int wide)
++{
++    int width = screen_w * wide;
++    int height = screen_h;
++    return width > 0 && height > 0 && !decoder->rotated_90 && !decoder->stereo &&
++           decoder->height == height && decoder->width >= width &&
++           decoder->width <= ((width + 63) & ~63);
++}
++
++/* 0005: a finished H.265 clip in the format the Go decodes in hardware (checked
++   in config.c) and of a finished clip's size (1440 to 1472 wide, or 2880 with
++   "wide": 2, for 1440x2560) is decoded in hardware and drawn like a finished
++   H.264 clip. It is never prepared. Any other H.265 clip is prepared as before. */
++static int hevc_direct_clip(const MediaConfig *media, const Decoder *decoder,
++                            int screen_w, int screen_h)
++{
++    int wide = media->quilt.wide > 1 ? media->quilt.wide : 1;
++    if (!media->plain || !media->quilt.movie || !media->hevc_direct || media->cached_path ||
++        !decoder->hevc)
++        return 0;
++    if (screen_sized_dims(decoder, screen_w, screen_h, wide))
++        return 1;
++    fprintf(stderr, "lkg-player: %s is H.265 but %dx%d, not a finished clip's size%s; "
++            "it is prepared as before\n", media->media_path, decoder->width, decoder->height,
++            wide > 1 ? " for \"wide\": 2" : "");
++    return 0;
++}
++
+ static int preprocess_child(const char *json_path, const char *calibration_path,
+                             const char *cache_dir, int progress_fd)
+ {
+@@ -153,6 +183,10 @@ static int preprocess_child(const char *json_path, const char *calibration_path,
+         result = 0;
+         goto cleanup;
+     }
++    if (hevc_direct_clip(&media, &decoder, calibration.screen_w, calibration.screen_h)) {
++        result = 0;
++        goto cleanup;
++    }
+     if (media.quilt.movie) {
+         if (media.cached_path) {
+             result = 0;
+@@ -492,11 +526,7 @@ static void current_clear(Current *current)
+    clip ("wide": 2) is exactly twice the screen's width (2880 for 1440x2560). */
+ static int screen_sized_video(const Decoder *decoder, const Renderer *renderer, int wide)
+ {
+-    int width = renderer_width(renderer) * wide;
+-    int height = renderer_height(renderer);
+-    return width > 0 && height > 0 && !decoder->rotated_90 && !decoder->stereo &&
+-           decoder->height == height && decoder->width >= width &&
+-           decoder->width <= ((width + 63) & ~63);
++    return screen_sized_dims(decoder, renderer_width(renderer), renderer_height(renderer), wide);
+ }
+ 
+ static int current_load_plain(Current *current, Renderer *renderer, const MediaConfig *media,
+@@ -509,10 +539,12 @@ static int current_load_plain(Current *current, Renderer *renderer, const MediaC
+         int mode = 5;
+         int drawn;
+         int wide = media->quilt.wide > 1 ? media->quilt.wide : 1;
++        int hevc_direct = hevc_direct_clip(media, &current->decoder, renderer_width(renderer),
++                                           renderer_height(renderer));
+         if (media->cached_path) {
+             if (decoder_probe_cached(&current->decoder, media->cached_path, error, error_size) != 0)
+                 return -1;
+-        } else if (current->decoder.hevc) {
++        } else if (current->decoder.hevc && !hevc_direct) {
+             char *cached_path = NULL;
+             if (preprocess_plain_video(&current->decoder, renderer, -1, json_path,
+                                        calibration_path, cache_dir, &stopped, &cached_path,
+@@ -535,7 +567,7 @@ static int current_load_plain(Current *current, Renderer *renderer, const MediaC
+            Mode 5, the video layer, is switched off between clips (a black gap).
+            With "wide": 2 the 2880-wide picture is squeezed onto the screen, each
+            screen pixel sampled at the middle of its pair of video columns. */
+-        if (!media->cached_path && !current->decoder.hevc &&
++        if (!media->cached_path && (!current->decoder.hevc || hevc_direct) &&
+             screen_sized_video(&current->decoder, renderer, wide)) {
+             QuiltConfig direct = {
+                 .columns = 1, .rows = 1, .views = 1,
+@@ -557,6 +589,9 @@ static int current_load_plain(Current *current, Renderer *renderer, const MediaC
+             decoder_stop(&current->decoder);
+             if (!error[0])
+                 set_error(error, error_size, "Failed to play plain video");
++            if (hevc_direct)
++                fprintf(stderr, "lkg-player: H.265 hardware decoding failed for %s (%s)\n",
++                        current->decoder.path, error);
+             return -1;
+         }
+         drawn = renderer_draw_dma(renderer, &current->decoder, error, error_size) == 0;
+@@ -581,8 +616,15 @@ static int current_load_plain(Current *current, Renderer *renderer, const MediaC
+             return -1;
+         }
+         if (mode == 4)
+-            printf("Finished video through the graphics route (mode 4%s): %s\n",
+-                   wide > 1 ? ", double-wide" : "", current->decoder.path);
++            printf("Finished video through the graphics route (mode 4%s%s): %s\n",
++                   wide > 1 ? ", double-wide" : "", hevc_direct ? ", H.265" : "",
++                   current->decoder.path);
++        if (hevc_direct)
++            fprintf(stderr, "lkg-player: H.265 decoded in hardware (level %d.%d, %d pictures "
++                    "held, mode %d): %s\n", current->decoder.hevc_info.level_idc / 30,
++                    current->decoder.hevc_info.level_idc % 30 / 3,
++                    current->decoder.hevc_info.max_dec_pic_buffering, mode,
++                    current->decoder.path);
+     } else {
+         int streamed;
+         if (decoder_probe_image(&current->decoder, media->media_path, error, error_size) != 0)
+@@ -652,7 +694,9 @@ static int current_load_cached(Current *current, Renderer *renderer, const char
+     current->movie = media.quilt.movie;
+     current->repeat = media.repeat;
+     current->plays = 1;
+-    if (media.plain && media.quilt.movie && current->decoder.hevc && !media.cached_path) {
++    if (media.plain && media.quilt.movie && current->decoder.hevc && !media.cached_path &&
++        !hevc_direct_clip(&media, &current->decoder, renderer_width(renderer),
++                          renderer_height(renderer))) {
+         result = 1;
+         goto cleanup;
+     }

@@ -1,0 +1,6 @@
+{
+  "about": "The countdown's dates (PLAN-countdown.md): a name, a date (month-day, every year) and the prop shown beside the days. The owner's: they stay on this Mac and are sent nowhere; only the number of days and the prop reach the page. Props built so far: tree.",
+  "dates": [
+    { "name": "Christmas", "date": "12-25", "prop": "tree" }
+  ]
+}

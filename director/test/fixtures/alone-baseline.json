@@ -1,0 +1,2666 @@
+{
+ "recorded": "recorded 2026-11-28 11:44 EST from the director code at git a6aee67 (before the company behaviour and the activity level), by builder C",
+ "scenarios": {
+  "awake hour, seed 1": [
+   {
+    "atMs": 270000,
+    "inReplyTo": null,
+    "steps": [
+     "stretch/calm/away"
+    ],
+    "note": "a small gesture where it sits",
+    "place": "home"
+   },
+   {
+    "atMs": 630000,
+    "inReplyTo": null,
+    "steps": [
+     "float/playful/away"
+    ],
+    "note": "a playful float",
+    "place": "home"
+   },
+   {
+    "atMs": 865000,
+    "inReplyTo": null,
+    "steps": [
+     "go_left/calm/away"
+    ],
+    "note": "wander from home (go_left)",
+    "place": "left"
+   },
+   {
+    "atMs": 1030000,
+    "inReplyTo": null,
+    "steps": [
+     "go_home/calm/away"
+    ],
+    "note": "wander from left (go_home)",
+    "place": "home"
+   },
+   {
+    "atMs": 1400000,
+    "inReplyTo": null,
+    "steps": [
+     "go_back/calm/away"
+    ],
+    "note": "wander from home (go_back)",
+    "place": "back"
+   },
+   {
+    "atMs": 1545000,
+    "inReplyTo": null,
+    "steps": [
+     "go_home/calm/away"
+    ],
+    "note": "wander from back (go_home)",
+    "place": "home"
+   },
+   {
+    "atMs": 1805000,
+    "inReplyTo": null,
+    "steps": [
+     "look_around/calm/away"
+    ],
+    "note": "a small gesture where it sits",
+    "place": "home"
+   },
+   {
+    "atMs": 2080000,
+    "inReplyTo": null,
+    "steps": [
+     "stretch/calm/away"
+    ],
+    "note": "a small gesture where it sits",
+    "place": "home"
+   },
+   {
+    "atMs": 2405000,
+    "inReplyTo": null,
+    "steps": [
+     "go_back/calm/away"
+    ],
+    "note": "wander from home (go_back)",
+    "place": "back"
+   },
+   {
+    "atMs": 2520000,
+    "inReplyTo": null,
+    "steps": [
+     "go_home/calm/away"
+    ],
+    "note": "wander from back (go_home)",
+    "place": "home"
+   },
+   {
+    "atMs": 2785000,
+    "inReplyTo": null,
+    "steps": [
+     "go_left/calm/away"
+    ],
+    "note": "wander from home (go_left)",
+    "place": "left"
+   },
+   {
+    "atMs": 2955000,
+    "inReplyTo": null,
+    "steps": [
+     "go_home/calm/away"
+    ],
+    "note": "wander from left (go_home)",
+    "place": "home"
+   },
+   {
+    "atMs": 3180000,
+    "inReplyTo": null,
+    "steps": [
+     "go_left/calm/away"
+    ],
+    "note": "wander from home (go_left)",
+    "place": "left"
+   },
+   {
+    "atMs": 3330000,
+    "inReplyTo": null,
+    "steps": [
+     "look_around/calm/away"
+    ],
+    "note": "a small gesture where it sits",
+    "place": "left"
+   },
+   {
+    "atMs": 3490000,
+    "inReplyTo": null,
+    "steps": [
+     "go_home/calm/away"
+    ],
+    "note": "wander from left (go_home)",
+    "place": "home"
+   }
+  ],
+  "awake hour, seed 2": [
+   {
+    "atMs": 280000,
+    "inReplyTo": null,
+    "steps": [
+     "go_back/calm/away"
+    ],
+    "note": "wander from home (go_back)",
+    "place": "back"
+   },
+   {
+    "atMs": 405000,
+    "inReplyTo": null,
+    "steps": [
+     "go_home/calm/away"
+    ],
+    "note": "wander from back (go_home)",
+    "place": "home"
+   },
+   {
+    "atMs": 750000,
+    "inReplyTo": null,
+    "steps": [
+     "go_left/calm/away"
+    ],
+    "note": "wander from home (go_left)",
+    "place": "left"
+   },
+   {
+    "atMs": 895000,
+    "inReplyTo": null,
+    "steps": [
+     "go_home/calm/away"
+    ],
+    "note": "wander from left (go_home)",
+    "place": "home"
+   },
+   {
+    "atMs": 1225000,
+    "inReplyTo": null,
+    "steps": [
+     "head_tilt/curious/away"
+    ],
+    "note": "a small gesture where it sits",
+    "place": "home"
+   },
+   {
+    "atMs": 1445000,
+    "inReplyTo": null,
+    "steps": [
+     "go_back/calm/away"
+    ],
+    "note": "wander from home (go_back)",
+    "place": "back"
+   },
+   {
+    "atMs": 1620000,
+    "inReplyTo": null,
+    "steps": [
+     "go_home/calm/away"
+    ],
+    "note": "wander from back (go_home)",
+    "place": "home"
+   },
+   {
+    "atMs": 1835000,
+    "inReplyTo": null,
+    "steps": [
+     "go_left/calm/away"
+    ],
+    "note": "wander from home (go_left)",
+    "place": "left"
+   },
+   {
+    "atMs": 1970000,
+    "inReplyTo": null,
+    "steps": [
+     "float/playful/away"
+    ],
+    "note": "a playful float",
+    "place": "left"
+   },
+   {
+    "atMs": 2070000,
+    "inReplyTo": null,
+    "steps": [
+     "leave_left/calm/away"
+    ],
+    "note": "out through the left wall",
+    "place": "away"
+   },
+   {
+    "atMs": 2205000,
+    "inReplyTo": null,
+    "steps": [
+     "enter_left/curious/away"
+    ],
+    "note": "back from away (roam) by enter_left",
+    "place": "home"
+   },
+   {
+    "atMs": 2395000,
+    "inReplyTo": null,
+    "steps": [
+     "leave_left/calm/away"
+    ],
+    "note": "out through the left wall",
+    "place": "away"
+   },
+   {
+    "atMs": 2600000,
+    "inReplyTo": null,
+    "steps": [
+     "enter_left/curious/away"
+    ],
+    "note": "back from away (roam) by enter_left",
+    "place": "home"
+   },
+   {
+    "atMs": 2875000,
+    "inReplyTo": null,
+    "steps": [
+     "go_back/calm/away"
+    ],
+    "note": "wander from home (go_back)",
+    "place": "back"
+   },
+   {
+    "atMs": 2980000,
+    "inReplyTo": null,
+    "steps": [
+     "go_home/calm/away"
+    ],
+    "note": "wander from back (go_home)",
+    "place": "home"
+   },
+   {
+    "atMs": 3185000,
+    "inReplyTo": null,
+    "steps": [
+     "head_tilt/curious/away"
+    ],
+    "note": "a small gesture where it sits",
+    "place": "home"
+   },
+   {
+    "atMs": 3515000,
+    "inReplyTo": null,
+    "steps": [
+     "head_tilt/curious/away"
+    ],
+    "note": "a small gesture where it sits",
+    "place": "home"
+   }
+  ],
+  "awake hour, seed 3": [
+   {
+    "atMs": 275000,
+    "inReplyTo": null,
+    "steps": [
+     "stretch/calm/away"
+    ],
+    "note": "a small gesture where it sits",
+    "place": "home"
+   },
+   {
+    "atMs": 475000,
+    "inReplyTo": null,
+    "steps": [
+     "go_right/calm/away"
+    ],
+    "note": "wander from home (go_right)",
+    "place": "right"
+   },
+   {
+    "atMs": 620000,
+    "inReplyTo": null,
+    "steps": [
+     "go_home/calm/away"
+    ],
+    "note": "wander from right (go_home)",
+    "place": "home"
+   },
+   {
+    "atMs": 840000,
+    "inReplyTo": null,
+    "steps": [
+     "stretch/calm/away"
+    ],
+    "note": "a small gesture where it sits",
+    "place": "home"
+   },
+   {
+    "atMs": 1060000,
+    "inReplyTo": null,
+    "steps": [
+     "head_tilt/curious/away"
+    ],
+    "note": "a small gesture where it sits",
+    "place": "home"
+   },
+   {
+    "atMs": 1330000,
+    "inReplyTo": null,
+    "steps": [
+     "go_right/calm/away"
+    ],
+    "note": "wander from home (go_right)",
+    "place": "right"
+   },
+   {
+    "atMs": 1510000,
+    "inReplyTo": null,
+    "steps": [
+     "go_home/calm/away"
+    ],
+    "note": "wander from right (go_home)",
+    "place": "home"
+   },
+   {
+    "atMs": 1825000,
+    "inReplyTo": null,
+    "steps": [
+     "go_back/calm/away"
+    ],
+    "note": "wander from home (go_back)",
+    "place": "back"
+   },
+   {
+    "atMs": 1985000,
+    "inReplyTo": null,
+    "steps": [
+     "go_home/calm/away"
+    ],
+    "note": "wander from back (go_home)",
+    "place": "home"
+   },
+   {
+    "atMs": 2325000,
+    "inReplyTo": null,
+    "steps": [
+     "go_back/calm/away"
+    ],
+    "note": "wander from home (go_back)",
+    "place": "back"
+   },
+   {
+    "atMs": 2425000,
+    "inReplyTo": null,
+    "steps": [
+     "go_right/calm/away"
+    ],
+    "note": "wander from back (go_right)",
+    "place": "right"
+   },
+   {
+    "atMs": 2550000,
+    "inReplyTo": null,
+    "steps": [
+     "leave_right/calm/away"
+    ],
+    "note": "out through the right wall",
+    "place": "away"
+   },
+   {
+    "atMs": 2770000,
+    "inReplyTo": null,
+    "steps": [
+     "enter_left/curious/away"
+    ],
+    "note": "back from away (roam) by enter_left",
+    "place": "home"
+   },
+   {
+    "atMs": 2990000,
+    "inReplyTo": null,
+    "steps": [
+     "go_back/calm/away"
+    ],
+    "note": "wander from home (go_back)",
+    "place": "back"
+   },
+   {
+    "atMs": 3155000,
+    "inReplyTo": null,
+    "steps": [
+     "go_home/calm/away"
+    ],
+    "note": "wander from back (go_home)",
+    "place": "home"
+   },
+   {
+    "atMs": 3345000,
+    "inReplyTo": null,
+    "steps": [
+     "go_back/calm/away"
+    ],
+    "note": "wander from home (go_back)",
+    "place": "back"
+   },
+   {
+    "atMs": 3520000,
+    "inReplyTo": null,
+    "steps": [
+     "go_home/calm/away"
+    ],
+    "note": "wander from back (go_home)",
+    "place": "home"
+   }
+  ],
+  "awake hour, seed 4": [
+   {
+    "atMs": 295000,
+    "inReplyTo": null,
+    "steps": [
+     "go_back/calm/away"
+    ],
+    "note": "wander from home (go_back)",
+    "place": "back"
+   },
+   {
+    "atMs": 415000,
+    "inReplyTo": null,
+    "steps": [
+     "go_home/calm/away"
+    ],
+    "note": "wander from back (go_home)",
+    "place": "home"
+   },
+   {
+    "atMs": 645000,
+    "inReplyTo": null,
+    "steps": [
+     "go_back/calm/away"
+    ],
+    "note": "wander from home (go_back)",
+    "place": "back"
+   },
+   {
+    "atMs": 750000,
+    "inReplyTo": null,
+    "steps": [
+     "float/playful/away"
+    ],
+    "note": "a playful float",
+    "place": "back"
+   },
+   {
+    "atMs": 900000,
+    "inReplyTo": null,
+    "steps": [
+     "head_tilt/curious/away"
+    ],
+    "note": "a small gesture where it sits",
+    "place": "back"
+   },
+   {
+    "atMs": 1025000,
+    "inReplyTo": null,
+    "steps": [
+     "head_tilt/curious/away"
+    ],
+    "note": "a small gesture where it sits",
+    "place": "back"
+   },
+   {
+    "atMs": 1165000,
+    "inReplyTo": null,
+    "steps": [
+     "stretch/calm/away"
+    ],
+    "note": "a small gesture where it sits",
+    "place": "back"
+   },
+   {
+    "atMs": 1305000,
+    "inReplyTo": null,
+    "steps": [
+     "head_tilt/curious/away"
+    ],
+    "note": "a small gesture where it sits",
+    "place": "back"
+   },
+   {
+    "atMs": 1485000,
+    "inReplyTo": null,
+    "steps": [
+     "go_home/calm/away"
+    ],
+    "note": "wander from back (go_home)",
+    "place": "home"
+   },
+   {
+    "atMs": 1735000,
+    "inReplyTo": null,
+    "steps": [
+     "go_right/calm/away"
+    ],
+    "note": "wander from home (go_right)",
+    "place": "right"
+   },
+   {
+    "atMs": 1860000,
+    "inReplyTo": null,
+    "steps": [
+     "stretch/calm/away"
+    ],
+    "note": "a small gesture where it sits",
+    "place": "right"
+   },
+   {
+    "atMs": 1985000,
+    "inReplyTo": null,
+    "steps": [
+     "go_home/calm/away"
+    ],
+    "note": "wander from right (go_home)",
+    "place": "home"
+   },
+   {
+    "atMs": 2175000,
+    "inReplyTo": null,
+    "steps": [
+     "go_back/calm/away"
+    ],
+    "note": "wander from home (go_back)",
+    "place": "back"
+   },
+   {
+    "atMs": 2325000,
+    "inReplyTo": null,
+    "steps": [
+     "look_around/calm/away"
+    ],
+    "note": "a small gesture where it sits",
+    "place": "back"
+   },
+   {
+    "atMs": 2490000,
+    "inReplyTo": null,
+    "steps": [
+     "go_home/calm/away"
+    ],
+    "note": "wander from back (go_home)",
+    "place": "home"
+   },
+   {
+    "atMs": 2740000,
+    "inReplyTo": null,
+    "steps": [
+     "go_back/calm/away"
+    ],
+    "note": "wander from home (go_back)",
+    "place": "back"
+   },
+   {
+    "atMs": 2845000,
+    "inReplyTo": null,
+    "steps": [
+     "go_home/calm/away"
+    ],
+    "note": "wander from back (go_home)",
+    "place": "home"
+   },
+   {
+    "atMs": 3085000,
+    "inReplyTo": null,
+    "steps": [
+     "go_back/calm/away"
+    ],
+    "note": "wander from home (go_back)",
+    "place": "back"
+   },
+   {
+    "atMs": 3200000,
+    "inReplyTo": null,
+    "steps": [
+     "leave_right/calm/away"
+    ],
+    "note": "out through the right wall",
+    "place": "away"
+   },
+   {
+    "atMs": 3440000,
+    "inReplyTo": null,
+    "steps": [
+     "enter_right/curious/away"
+    ],
+    "note": "back from away (roam) by enter_right",
+    "place": "home"
+   }
+  ],
+  "awake hour, seed 5": [
+   {
+    "atMs": 275000,
+    "inReplyTo": null,
+    "steps": [
+     "go_right/calm/away"
+    ],
+    "note": "wander from home (go_right)",
+    "place": "right"
+   },
+   {
+    "atMs": 395000,
+    "inReplyTo": null,
+    "steps": [
+     "go_home/calm/away"
+    ],
+    "note": "wander from right (go_home)",
+    "place": "home"
+   },
+   {
+    "atMs": 600000,
+    "inReplyTo": null,
+    "steps": [
+     "go_left/calm/away"
+    ],
+    "note": "wander from home (go_left)",
+    "place": "left"
+   },
+   {
+    "atMs": 765000,
+    "inReplyTo": null,
+    "steps": [
+     "go_home/calm/away"
+    ],
+    "note": "wander from left (go_home)",
+    "place": "home"
+   },
+   {
+    "atMs": 1120000,
+    "inReplyTo": null,
+    "steps": [
+     "head_tilt/curious/away"
+    ],
+    "note": "a small gesture where it sits",
+    "place": "home"
+   },
+   {
+    "atMs": 1435000,
+    "inReplyTo": null,
+    "steps": [
+     "go_left/calm/away"
+    ],
+    "note": "wander from home (go_left)",
+    "place": "left"
+   },
+   {
+    "atMs": 1535000,
+    "inReplyTo": null,
+    "steps": [
+     "go_home/calm/away"
+    ],
+    "note": "wander from left (go_home)",
+    "place": "home"
+   },
+   {
+    "atMs": 1780000,
+    "inReplyTo": null,
+    "steps": [
+     "leave_left/calm/away"
+    ],
+    "note": "out through the left wall",
+    "place": "away"
+   },
+   {
+    "atMs": 2000000,
+    "inReplyTo": null,
+    "steps": [
+     "enter_left/curious/away"
+    ],
+    "note": "back from away (roam) by enter_left",
+    "place": "home"
+   },
+   {
+    "atMs": 2195000,
+    "inReplyTo": null,
+    "steps": [
+     "go_right/calm/away"
+    ],
+    "note": "wander from home (go_right)",
+    "place": "right"
+   },
+   {
+    "atMs": 2315000,
+    "inReplyTo": null,
+    "steps": [
+     "go_home/calm/away"
+    ],
+    "note": "wander from right (go_home)",
+    "place": "home"
+   },
+   {
+    "atMs": 2525000,
+    "inReplyTo": null,
+    "steps": [
+     "go_back/calm/away"
+    ],
+    "note": "wander from home (go_back)",
+    "place": "back"
+   },
+   {
+    "atMs": 2715000,
+    "inReplyTo": null,
+    "steps": [
+     "go_home/calm/away"
+    ],
+    "note": "wander from back (go_home)",
+    "place": "home"
+   },
+   {
+    "atMs": 2920000,
+    "inReplyTo": null,
+    "steps": [
+     "go_right/calm/away"
+    ],
+    "note": "wander from home (go_right)",
+    "place": "right"
+   },
+   {
+    "atMs": 3050000,
+    "inReplyTo": null,
+    "steps": [
+     "go_home/calm/away"
+    ],
+    "note": "wander from right (go_home)",
+    "place": "home"
+   },
+   {
+    "atMs": 3415000,
+    "inReplyTo": null,
+    "steps": [
+     "stretch/calm/away"
+    ],
+    "note": "a small gesture where it sits",
+    "place": "home"
+   }
+  ],
+  "day, 14:00 to 20:00 (awake, lively, awake curious)": [
+   {
+    "atMs": 260000,
+    "inReplyTo": null,
+    "steps": [
+     "go_back/calm/away"
+    ],
+    "note": "wander from home (go_back)",
+    "place": "back"
+   },
+   {
+    "atMs": 415000,
+    "inReplyTo": null,
+    "steps": [
+     "go_home/calm/away"
+    ],
+    "note": "wander from back (go_home)",
+    "place": "home"
+   },
+   {
+    "atMs": 760000,
+    "inReplyTo": null,
+    "steps": [
+     "go_back/calm/away"
+    ],
+    "note": "wander from home (go_back)",
+    "place": "back"
+   },
+   {
+    "atMs": 865000,
+    "inReplyTo": null,
+    "steps": [
+     "go_home/calm/away"
+    ],
+    "note": "wander from back (go_home)",
+    "place": "home"
+   },
+   {
+    "atMs": 1165000,
+    "inReplyTo": null,
+    "steps": [
+     "go_back/calm/away"
+    ],
+    "note": "wander from home (go_back)",
+    "place": "back"
+   },
+   {
+    "atMs": 1310000,
+    "inReplyTo": null,
+    "steps": [
+     "go_right/calm/away"
+    ],
+    "note": "wander from back (go_right)",
+    "place": "right"
+   },
+   {
+    "atMs": 1445000,
+    "inReplyTo": null,
+    "steps": [
+     "head_tilt/curious/away"
+    ],
+    "note": "a small gesture where it sits",
+    "place": "right"
+   },
+   {
+    "atMs": 1555000,
+    "inReplyTo": null,
+    "steps": [
+     "go_home/calm/away"
+    ],
+    "note": "wander from right (go_home)",
+    "place": "home"
+   },
+   {
+    "atMs": 1795000,
+    "inReplyTo": null,
+    "steps": [
+     "go_back/calm/away"
+    ],
+    "note": "wander from home (go_back)",
+    "place": "back"
+   },
+   {
+    "atMs": 1930000,
+    "inReplyTo": null,
+    "steps": [
+     "go_home/calm/away"
+    ],
+    "note": "wander from back (go_home)",
+    "place": "home"
+   },
+   {
+    "atMs": 2140000,
+    "inReplyTo": null,
+    "steps": [
+     "go_left/calm/away"
+    ],
+    "note": "wander from home (go_left)",
+    "place": "left"
+   },
+   {
+    "atMs": 2290000,
+    "inReplyTo": null,
+    "steps": [
+     "go_home/calm/away"
+    ],
+    "note": "wander from left (go_home)",
+    "place": "home"
+   },
+   {
+    "atMs": 2630000,
+    "inReplyTo": null,
+    "steps": [
+     "go_right/calm/away"
+    ],
+    "note": "wander from home (go_right)",
+    "place": "right"
+   },
+   {
+    "atMs": 2800000,
+    "inReplyTo": null,
+    "steps": [
+     "go_home/calm/away"
+    ],
+    "note": "wander from right (go_home)",
+    "place": "home"
+   },
+   {
+    "atMs": 3100000,
+    "inReplyTo": null,
+    "steps": [
+     "look_around/calm/away"
+    ],
+    "note": "a small gesture where it sits",
+    "place": "home"
+   },
+   {
+    "atMs": 3420000,
+    "inReplyTo": null,
+    "steps": [
+     "float/playful/away"
+    ],
+    "note": "a playful float",
+    "place": "home"
+   },
+   {
+    "atMs": 3660000,
+    "inReplyTo": null,
+    "steps": [
+     "head_tilt/curious/away"
+    ],
+    "note": "a small gesture where it sits",
+    "place": "home"
+   },
+   {
+    "atMs": 3905000,
+    "inReplyTo": null,
+    "steps": [
+     "go_back/calm/away"
+    ],
+    "note": "wander from home (go_back)",
+    "place": "back"
+   },
+   {
+    "atMs": 4055000,
+    "inReplyTo": null,
+    "steps": [
+     "go_right/calm/away"
+    ],
+    "note": "wander from back (go_right)",
+    "place": "right"
+   },
+   {
+    "atMs": 4165000,
+    "inReplyTo": null,
+    "steps": [
+     "go_back/calm/away"
+    ],
+    "note": "wander from right (go_back)",
+    "place": "back"
+   },
+   {
+    "atMs": 4340000,
+    "inReplyTo": null,
+    "steps": [
+     "go_home/calm/away"
+    ],
+    "note": "wander from back (go_home)",
+    "place": "home"
+   },
+   {
+    "atMs": 4535000,
+    "inReplyTo": null,
+    "steps": [
+     "head_tilt/curious/away"
+    ],
+    "note": "a small gesture where it sits",
+    "place": "home"
+   },
+   {
+    "atMs": 4810000,
+    "inReplyTo": null,
+    "steps": [
+     "go_back/calm/away"
+    ],
+    "note": "wander from home (go_back)",
+    "place": "back"
+   },
+   {
+    "atMs": 4935000,
+    "inReplyTo": null,
+    "steps": [
+     "go_home/calm/away"
+    ],
+    "note": "wander from back (go_home)",
+    "place": "home"
+   },
+   {
+    "atMs": 5255000,
+    "inReplyTo": null,
+    "steps": [
+     "stretch/calm/away"
+    ],
+    "note": "a small gesture where it sits",
+    "place": "home"
+   },
+   {
+    "atMs": 5450000,
+    "inReplyTo": null,
+    "steps": [
+     "go_back/calm/away"
+    ],
+    "note": "wander from home (go_back)",
+    "place": "back"
+   },
+   {
+    "atMs": 5605000,
+    "inReplyTo": null,
+    "steps": [
+     "float/playful/away"
+    ],
+    "note": "a playful float",
+    "place": "back"
+   },
+   {
+    "atMs": 5740000,
+    "inReplyTo": null,
+    "steps": [
+     "go_home/calm/away"
+    ],
+    "note": "wander from back (go_home)",
+    "place": "home"
+   },
+   {
+    "atMs": 5995000,
+    "inReplyTo": null,
+    "steps": [
+     "head_tilt/curious/away"
+    ],
+    "note": "a small gesture where it sits",
+    "place": "home"
+   },
+   {
+    "atMs": 6255000,
+    "inReplyTo": null,
+    "steps": [
+     "go_right/calm/away"
+    ],
+    "note": "wander from home (go_right)",
+    "place": "right"
+   },
+   {
+    "atMs": 6380000,
+    "inReplyTo": null,
+    "steps": [
+     "go_home/calm/away"
+    ],
+    "note": "wander from right (go_home)",
+    "place": "home"
+   },
+   {
+    "atMs": 6630000,
+    "inReplyTo": null,
+    "steps": [
+     "go_right/calm/away"
+    ],
+    "note": "wander from home (go_right)",
+    "place": "right"
+   },
+   {
+    "atMs": 6745000,
+    "inReplyTo": null,
+    "steps": [
+     "go_home/calm/away"
+    ],
+    "note": "wander from right (go_home)",
+    "place": "home"
+   },
+   {
+    "atMs": 7050000,
+    "inReplyTo": null,
+    "steps": [
+     "go_left/calm/away"
+    ],
+    "note": "wander from home (go_left)",
+    "place": "left"
+   },
+   {
+    "atMs": 7160000,
+    "inReplyTo": null,
+    "steps": [
+     "go_home/calm/away"
+    ],
+    "note": "wander from left (go_home)",
+    "place": "home"
+   },
+   {
+    "atMs": 7415000,
+    "inReplyTo": null,
+    "steps": [
+     "leave_right/calm/away"
+    ],
+    "note": "out through the right wall",
+    "place": "away"
+   },
+   {
+    "atMs": 7620000,
+    "inReplyTo": null,
+    "steps": [
+     "peek/curious/away"
+    ],
+    "note": "back from away (roam) by peek",
+    "place": "right"
+   },
+   {
+    "atMs": 7765000,
+    "inReplyTo": null,
+    "steps": [
+     "go_home/calm/away"
+    ],
+    "note": "wander from right (go_home)",
+    "place": "home"
+   },
+   {
+    "atMs": 8010000,
+    "inReplyTo": null,
+    "steps": [
+     "go_back/calm/away"
+    ],
+    "note": "wander from home (go_back)",
+    "place": "back"
+   },
+   {
+    "atMs": 8110000,
+    "inReplyTo": null,
+    "steps": [
+     "go_right/calm/away"
+    ],
+    "note": "wander from back (go_right)",
+    "place": "right"
+   },
+   {
+    "atMs": 8235000,
+    "inReplyTo": null,
+    "steps": [
+     "go_home/calm/away"
+    ],
+    "note": "wander from right (go_home)",
+    "place": "home"
+   },
+   {
+    "atMs": 8445000,
+    "inReplyTo": null,
+    "steps": [
+     "head_tilt/curious/away"
+    ],
+    "note": "a small gesture where it sits",
+    "place": "home"
+   },
+   {
+    "atMs": 8725000,
+    "inReplyTo": null,
+    "steps": [
+     "go_back/calm/away"
+    ],
+    "note": "wander from home (go_back)",
+    "place": "back"
+   },
+   {
+    "atMs": 8835000,
+    "inReplyTo": null,
+    "steps": [
+     "go_home/calm/away"
+    ],
+    "note": "wander from back (go_home)",
+    "place": "home"
+   },
+   {
+    "atMs": 9135000,
+    "inReplyTo": null,
+    "steps": [
+     "leave_right/calm/away"
+    ],
+    "note": "out through the right wall",
+    "place": "away"
+   },
+   {
+    "atMs": 9335000,
+    "inReplyTo": null,
+    "steps": [
+     "enter_left/curious/away"
+    ],
+    "note": "back from away (roam) by enter_left",
+    "place": "home"
+   },
+   {
+    "atMs": 9615000,
+    "inReplyTo": null,
+    "steps": [
+     "stretch/calm/away"
+    ],
+    "note": "a small gesture where it sits",
+    "place": "home"
+   },
+   {
+    "atMs": 9915000,
+    "inReplyTo": null,
+    "steps": [
+     "float/playful/away"
+    ],
+    "note": "a playful float",
+    "place": "home"
+   },
+   {
+    "atMs": 10230000,
+    "inReplyTo": null,
+    "steps": [
+     "look_around/calm/away"
+    ],
+    "note": "a small gesture where it sits",
+    "place": "home"
+   },
+   {
+    "atMs": 10530000,
+    "inReplyTo": null,
+    "steps": [
+     "float/playful/away"
+    ],
+    "note": "a playful float",
+    "place": "home"
+   },
+   {
+    "atMs": 10775000,
+    "inReplyTo": null,
+    "steps": [
+     "leave_left/calm/away"
+    ],
+    "note": "out through the left wall",
+    "place": "away"
+   },
+   {
+    "atMs": 10995000,
+    "inReplyTo": null,
+    "steps": [
+     "enter_left/curious/away"
+    ],
+    "note": "back from away (roam) by enter_left",
+    "place": "home"
+   },
+   {
+    "atMs": 11090000,
+    "inReplyTo": null,
+    "steps": [
+     "go_right/curious/away"
+    ],
+    "note": "wander from home (go_right)",
+    "place": "right"
+   },
+   {
+    "atMs": 11150000,
+    "inReplyTo": null,
+    "steps": [
+     "go_back/curious/away"
+    ],
+    "note": "wander from right (go_back)",
+    "place": "back"
+   },
+   {
+    "atMs": 11200000,
+    "inReplyTo": null,
+    "steps": [
+     "go_right/curious/away"
+    ],
+    "note": "wander from back (go_right)",
+    "place": "right"
+   },
+   {
+    "atMs": 11255000,
+    "inReplyTo": null,
+    "steps": [
+     "go_home/curious/away"
+    ],
+    "note": "wander from right (go_home)",
+    "place": "home"
+   },
+   {
+    "atMs": 11370000,
+    "inReplyTo": null,
+    "steps": [
+     "go_back/curious/away"
+    ],
+    "note": "wander from home (go_back)",
+    "place": "back"
+   },
+   {
+    "atMs": 11420000,
+    "inReplyTo": null,
+    "steps": [
+     "leave_right/playful/away"
+    ],
+    "note": "out through the right wall",
+    "place": "away"
+   },
+   {
+    "atMs": 11555000,
+    "inReplyTo": null,
+    "steps": [
+     "enter_right/curious/away"
+    ],
+    "note": "back from away (roam) by enter_right",
+    "place": "home"
+   },
+   {
+    "atMs": 11690000,
+    "inReplyTo": null,
+    "steps": [
+     "go_right/curious/away"
+    ],
+    "note": "wander from home (go_right)",
+    "place": "right"
+   },
+   {
+    "atMs": 11755000,
+    "inReplyTo": null,
+    "steps": [
+     "go_back/curious/away"
+    ],
+    "note": "wander from right (go_back)",
+    "place": "back"
+   },
+   {
+    "atMs": 11800000,
+    "inReplyTo": null,
+    "steps": [
+     "go_home/curious/away"
+    ],
+    "note": "wander from back (go_home)",
+    "place": "home"
+   },
+   {
+    "atMs": 11910000,
+    "inReplyTo": null,
+    "steps": [
+     "go_back/curious/away"
+    ],
+    "note": "wander from home (go_back)",
+    "place": "back"
+   },
+   {
+    "atMs": 11980000,
+    "inReplyTo": null,
+    "steps": [
+     "go_home/curious/away"
+    ],
+    "note": "wander from back (go_home)",
+    "place": "home"
+   },
+   {
+    "atMs": 12065000,
+    "inReplyTo": null,
+    "steps": [
+     "float/playful/away"
+    ],
+    "note": "a playful float",
+    "place": "home"
+   },
+   {
+    "atMs": 12180000,
+    "inReplyTo": null,
+    "steps": [
+     "leave_right/playful/away"
+    ],
+    "note": "out through the right wall",
+    "place": "away"
+   },
+   {
+    "atMs": 12330000,
+    "inReplyTo": null,
+    "steps": [
+     "enter_right/curious/away"
+    ],
+    "note": "back from away (roam) by enter_right",
+    "place": "home"
+   },
+   {
+    "atMs": 12420000,
+    "inReplyTo": null,
+    "steps": [
+     "go_right/curious/away"
+    ],
+    "note": "wander from home (go_right)",
+    "place": "right"
+   },
+   {
+    "atMs": 12475000,
+    "inReplyTo": null,
+    "steps": [
+     "go_home/curious/away"
+    ],
+    "note": "wander from right (go_home)",
+    "place": "home"
+   },
+   {
+    "atMs": 12590000,
+    "inReplyTo": null,
+    "steps": [
+     "look_around/curious/away"
+    ],
+    "note": "a small gesture where it sits",
+    "place": "home"
+   },
+   {
+    "atMs": 12695000,
+    "inReplyTo": null,
+    "steps": [
+     "go_back/curious/away"
+    ],
+    "note": "wander from home (go_back)",
+    "place": "back"
+   },
+   {
+    "atMs": 12750000,
+    "inReplyTo": null,
+    "steps": [
+     "go_right/curious/away"
+    ],
+    "note": "wander from back (go_right)",
+    "place": "right"
+   },
+   {
+    "atMs": 12805000,
+    "inReplyTo": null,
+    "steps": [
+     "go_home/curious/away"
+    ],
+    "note": "wander from right (go_home)",
+    "place": "home"
+   },
+   {
+    "atMs": 12920000,
+    "inReplyTo": null,
+    "steps": [
+     "go_back/curious/away"
+    ],
+    "note": "wander from home (go_back)",
+    "place": "back"
+   },
+   {
+    "atMs": 12995000,
+    "inReplyTo": null,
+    "steps": [
+     "go_home/curious/away"
+    ],
+    "note": "wander from back (go_home)",
+    "place": "home"
+   },
+   {
+    "atMs": 13100000,
+    "inReplyTo": null,
+    "steps": [
+     "go_back/curious/away"
+    ],
+    "note": "wander from home (go_back)",
+    "place": "back"
+   },
+   {
+    "atMs": 13165000,
+    "inReplyTo": null,
+    "steps": [
+     "go_home/curious/away"
+    ],
+    "note": "wander from back (go_home)",
+    "place": "home"
+   },
+   {
+    "atMs": 13280000,
+    "inReplyTo": null,
+    "steps": [
+     "go_right/curious/away"
+    ],
+    "note": "wander from home (go_right)",
+    "place": "right"
+   },
+   {
+    "atMs": 13325000,
+    "inReplyTo": null,
+    "steps": [
+     "go_home/curious/away"
+    ],
+    "note": "wander from right (go_home)",
+    "place": "home"
+   },
+   {
+    "atMs": 13415000,
+    "inReplyTo": null,
+    "steps": [
+     "float/playful/away"
+    ],
+    "note": "a playful float",
+    "place": "home"
+   },
+   {
+    "atMs": 13495000,
+    "inReplyTo": null,
+    "steps": [
+     "float/playful/away"
+    ],
+    "note": "a playful float",
+    "place": "home"
+   },
+   {
+    "atMs": 13580000,
+    "inReplyTo": null,
+    "steps": [
+     "go_right/curious/away"
+    ],
+    "note": "wander from home (go_right)",
+    "place": "right"
+   },
+   {
+    "atMs": 13650000,
+    "inReplyTo": null,
+    "steps": [
+     "leave_right/playful/away"
+    ],
+    "note": "out through the right wall",
+    "place": "away"
+   },
+   {
+    "atMs": 13790000,
+    "inReplyTo": null,
+    "steps": [
+     "enter_right/curious/away"
+    ],
+    "note": "back from away (roam) by enter_right",
+    "place": "home"
+   },
+   {
+    "atMs": 13920000,
+    "inReplyTo": null,
+    "steps": [
+     "go_back/curious/away"
+    ],
+    "note": "wander from home (go_back)",
+    "place": "back"
+   },
+   {
+    "atMs": 13965000,
+    "inReplyTo": null,
+    "steps": [
+     "go_home/curious/away"
+    ],
+    "note": "wander from back (go_home)",
+    "place": "home"
+   },
+   {
+    "atMs": 14050000,
+    "inReplyTo": null,
+    "steps": [
+     "float/playful/away"
+    ],
+    "note": "a playful float",
+    "place": "home"
+   },
+   {
+    "atMs": 14165000,
+    "inReplyTo": null,
+    "steps": [
+     "leave_right/playful/away"
+    ],
+    "note": "out through the right wall",
+    "place": "away"
+   },
+   {
+    "atMs": 14300000,
+    "inReplyTo": null,
+    "steps": [
+     "enter_right/curious/away"
+    ],
+    "note": "back from away (roam) by enter_right",
+    "place": "home"
+   },
+   {
+    "atMs": 14430000,
+    "inReplyTo": null,
+    "steps": [
+     "go_back/curious/away"
+    ],
+    "note": "wander from home (go_back)",
+    "place": "back"
+   },
+   {
+    "atMs": 14480000,
+    "inReplyTo": null,
+    "steps": [
+     "go_home/curious/away"
+    ],
+    "note": "wander from back (go_home)",
+    "place": "home"
+   },
+   {
+    "atMs": 14600000,
+    "inReplyTo": null,
+    "steps": [
+     "stretch/playful/away"
+    ],
+    "note": "a small gesture where it sits",
+    "place": "home"
+   },
+   {
+    "atMs": 14740000,
+    "inReplyTo": null,
+    "steps": [
+     "float/playful/away"
+    ],
+    "note": "a playful float",
+    "place": "home"
+   },
+   {
+    "atMs": 14850000,
+    "inReplyTo": null,
+    "steps": [
+     "float/playful/away"
+    ],
+    "note": "a playful float",
+    "place": "home"
+   },
+   {
+    "atMs": 14925000,
+    "inReplyTo": null,
+    "steps": [
+     "go_left/curious/away"
+    ],
+    "note": "wander from home (go_left)",
+    "place": "left"
+   },
+   {
+    "atMs": 14995000,
+    "inReplyTo": null,
+    "steps": [
+     "go_home/curious/away"
+    ],
+    "note": "wander from left (go_home)",
+    "place": "home"
+   },
+   {
+    "atMs": 15140000,
+    "inReplyTo": null,
+    "steps": [
+     "head_tilt/curious/away"
+    ],
+    "note": "a small gesture where it sits",
+    "place": "home"
+   },
+   {
+    "atMs": 15245000,
+    "inReplyTo": null,
+    "steps": [
+     "float/playful/away"
+    ],
+    "note": "a playful float",
+    "place": "home"
+   },
+   {
+    "atMs": 15385000,
+    "inReplyTo": null,
+    "steps": [
+     "go_back/curious/away"
+    ],
+    "note": "wander from home (go_back)",
+    "place": "back"
+   },
+   {
+    "atMs": 15445000,
+    "inReplyTo": null,
+    "steps": [
+     "go_home/curious/away"
+    ],
+    "note": "wander from back (go_home)",
+    "place": "home"
+   },
+   {
+    "atMs": 15530000,
+    "inReplyTo": null,
+    "steps": [
+     "go_back/curious/away"
+    ],
+    "note": "wander from home (go_back)",
+    "place": "back"
+   },
+   {
+    "atMs": 15575000,
+    "inReplyTo": null,
+    "steps": [
+     "go_home/curious/away"
+    ],
+    "note": "wander from back (go_home)",
+    "place": "home"
+   },
+   {
+    "atMs": 15715000,
+    "inReplyTo": null,
+    "steps": [
+     "go_right/curious/away"
+    ],
+    "note": "wander from home (go_right)",
+    "place": "right"
+   },
+   {
+    "atMs": 15780000,
+    "inReplyTo": null,
+    "steps": [
+     "go_home/curious/away"
+    ],
+    "note": "wander from right (go_home)",
+    "place": "home"
+   },
+   {
+    "atMs": 15920000,
+    "inReplyTo": null,
+    "steps": [
+     "head_tilt/curious/away"
+    ],
+    "note": "a small gesture where it sits",
+    "place": "home"
+   },
+   {
+    "atMs": 16010000,
+    "inReplyTo": null,
+    "steps": [
+     "stretch/playful/away"
+    ],
+    "note": "a small gesture where it sits",
+    "place": "home"
+   },
+   {
+    "atMs": 16110000,
+    "inReplyTo": null,
+    "steps": [
+     "stretch/playful/away"
+    ],
+    "note": "a small gesture where it sits",
+    "place": "home"
+   },
+   {
+    "atMs": 16190000,
+    "inReplyTo": null,
+    "steps": [
+     "float/playful/away"
+    ],
+    "note": "a playful float",
+    "place": "home"
+   },
+   {
+    "atMs": 16300000,
+    "inReplyTo": null,
+    "steps": [
+     "go_left/curious/away"
+    ],
+    "note": "wander from home (go_left)",
+    "place": "left"
+   },
+   {
+    "atMs": 16375000,
+    "inReplyTo": null,
+    "steps": [
+     "go_home/curious/away"
+    ],
+    "note": "wander from left (go_home)",
+    "place": "home"
+   },
+   {
+    "atMs": 16490000,
+    "inReplyTo": null,
+    "steps": [
+     "go_left/curious/away"
+    ],
+    "note": "wander from home (go_left)",
+    "place": "left"
+   },
+   {
+    "atMs": 16540000,
+    "inReplyTo": null,
+    "steps": [
+     "go_home/curious/away"
+    ],
+    "note": "wander from left (go_home)",
+    "place": "home"
+   },
+   {
+    "atMs": 16680000,
+    "inReplyTo": null,
+    "steps": [
+     "go_back/curious/away"
+    ],
+    "note": "wander from home (go_back)",
+    "place": "back"
+   },
+   {
+    "atMs": 16740000,
+    "inReplyTo": null,
+    "steps": [
+     "go_home/curious/away"
+    ],
+    "note": "wander from back (go_home)",
+    "place": "home"
+   },
+   {
+    "atMs": 16825000,
+    "inReplyTo": null,
+    "steps": [
+     "go_back/curious/away"
+    ],
+    "note": "wander from home (go_back)",
+    "place": "back"
+   },
+   {
+    "atMs": 16890000,
+    "inReplyTo": null,
+    "steps": [
+     "go_home/curious/away"
+    ],
+    "note": "wander from back (go_home)",
+    "place": "home"
+   },
+   {
+    "atMs": 16975000,
+    "inReplyTo": null,
+    "steps": [
+     "leave_left/playful/away"
+    ],
+    "note": "out through the left wall",
+    "place": "away"
+   },
+   {
+    "atMs": 17065000,
+    "inReplyTo": null,
+    "steps": [
+     "peek/curious/away"
+    ],
+    "note": "back from away (roam) by peek",
+    "place": "left"
+   },
+   {
+    "atMs": 17125000,
+    "inReplyTo": null,
+    "steps": [
+     "head_tilt/curious/away"
+    ],
+    "note": "a small gesture where it sits",
+    "place": "left"
+   },
+   {
+    "atMs": 17175000,
+    "inReplyTo": null,
+    "steps": [
+     "leave_left/playful/away"
+    ],
+    "note": "out through the left wall",
+    "place": "away"
+   },
+   {
+    "atMs": 17325000,
+    "inReplyTo": null,
+    "steps": [
+     "enter_right/curious/away"
+    ],
+    "note": "back from away (roam) by enter_right",
+    "place": "home"
+   },
+   {
+    "atMs": 17410000,
+    "inReplyTo": null,
+    "steps": [
+     "stretch/playful/away"
+    ],
+    "note": "a small gesture where it sits",
+    "place": "home"
+   },
+   {
+    "atMs": 17530000,
+    "inReplyTo": null,
+    "steps": [
+     "head_tilt/curious/away"
+    ],
+    "note": "a small gesture where it sits",
+    "place": "home"
+   },
+   {
+    "atMs": 17665000,
+    "inReplyTo": null,
+    "steps": [
+     "head_tilt/curious/away"
+    ],
+    "note": "a small gesture where it sits",
+    "place": "home"
+   },
+   {
+    "atMs": 17760000,
+    "inReplyTo": null,
+    "steps": [
+     "leave_right/playful/away"
+    ],
+    "note": "out through the right wall",
+    "place": "away"
+   },
+   {
+    "atMs": 17900000,
+    "inReplyTo": null,
+    "steps": [
+     "enter_right/curious/away"
+    ],
+    "note": "back from away (roam) by enter_right",
+    "place": "home"
+   },
+   {
+    "atMs": 17995000,
+    "inReplyTo": null,
+    "steps": [
+     "go_back/curious/away"
+    ],
+    "note": "wander from home (go_back)",
+    "place": "back"
+   },
+   {
+    "atMs": 18140000,
+    "inReplyTo": null,
+    "steps": [
+     "go_home/curious/away"
+    ],
+    "note": "wander from back (go_home)",
+    "place": "home"
+   },
+   {
+    "atMs": 18410000,
+    "inReplyTo": null,
+    "steps": [
+     "stretch/curious/away"
+    ],
+    "note": "a small gesture where it sits",
+    "place": "home"
+   },
+   {
+    "atMs": 18685000,
+    "inReplyTo": null,
+    "steps": [
+     "go_back/curious/away"
+    ],
+    "note": "wander from home (go_back)",
+    "place": "back"
+   },
+   {
+    "atMs": 18845000,
+    "inReplyTo": null,
+    "steps": [
+     "look_around/curious/away"
+    ],
+    "note": "a small gesture where it sits",
+    "place": "back"
+   },
+   {
+    "atMs": 18935000,
+    "inReplyTo": null,
+    "steps": [
+     "go_home/curious/away"
+    ],
+    "note": "wander from back (go_home)",
+    "place": "home"
+   },
+   {
+    "atMs": 19100000,
+    "inReplyTo": null,
+    "steps": [
+     "leave_left/curious/away"
+    ],
+    "note": "out through the left wall",
+    "place": "away"
+   },
+   {
+    "atMs": 19305000,
+    "inReplyTo": null,
+    "steps": [
+     "enter_left/curious/away"
+    ],
+    "note": "back from away (roam) by enter_left",
+    "place": "home"
+   },
+   {
+    "atMs": 19580000,
+    "inReplyTo": null,
+    "steps": [
+     "go_right/curious/away"
+    ],
+    "note": "wander from home (go_right)",
+    "place": "right"
+   },
+   {
+    "atMs": 19715000,
+    "inReplyTo": null,
+    "steps": [
+     "float/curious/away"
+    ],
+    "note": "a playful float",
+    "place": "right"
+   },
+   {
+    "atMs": 19840000,
+    "inReplyTo": null,
+    "steps": [
+     "go_back/curious/away"
+    ],
+    "note": "wander from right (go_back)",
+    "place": "back"
+   },
+   {
+    "atMs": 19970000,
+    "inReplyTo": null,
+    "steps": [
+     "go_home/curious/away"
+    ],
+    "note": "wander from back (go_home)",
+    "place": "home"
+   },
+   {
+    "atMs": 20175000,
+    "inReplyTo": null,
+    "steps": [
+     "leave_left/curious/away"
+    ],
+    "note": "out through the left wall",
+    "place": "away"
+   },
+   {
+    "atMs": 20370000,
+    "inReplyTo": null,
+    "steps": [
+     "enter_right/curious/away"
+    ],
+    "note": "back from away (roam) by enter_right",
+    "place": "home"
+   },
+   {
+    "atMs": 20615000,
+    "inReplyTo": null,
+    "steps": [
+     "head_tilt/curious/away"
+    ],
+    "note": "a small gesture where it sits",
+    "place": "home"
+   },
+   {
+    "atMs": 20815000,
+    "inReplyTo": null,
+    "steps": [
+     "go_back/curious/away"
+    ],
+    "note": "wander from home (go_back)",
+    "place": "back"
+   },
+   {
+    "atMs": 20910000,
+    "inReplyTo": null,
+    "steps": [
+     "go_right/curious/away"
+    ],
+    "note": "wander from back (go_right)",
+    "place": "right"
+   },
+   {
+    "atMs": 21025000,
+    "inReplyTo": null,
+    "steps": [
+     "go_home/curious/away"
+    ],
+    "note": "wander from right (go_home)",
+    "place": "home"
+   },
+   {
+    "atMs": 21275000,
+    "inReplyTo": null,
+    "steps": [
+     "go_back/curious/away"
+    ],
+    "note": "wander from home (go_back)",
+    "place": "back"
+   },
+   {
+    "atMs": 21375000,
+    "inReplyTo": null,
+    "steps": [
+     "go_home/curious/away"
+    ],
+    "note": "wander from back (go_home)",
+    "place": "home"
+   },
+   {
+    "atMs": 21545000,
+    "inReplyTo": null,
+    "steps": [
+     "go_back/curious/away"
+    ],
+    "note": "wander from home (go_back)",
+    "place": "back"
+   }
+  ],
+  "evening into night, 21:00 to 00:00 (drowsy, asleep)": [
+   {
+    "atMs": 255000,
+    "inReplyTo": null,
+    "steps": [
+     "stretch/curious/away"
+    ],
+    "note": "a small gesture where it sits",
+    "place": "home"
+   },
+   {
+    "atMs": 425000,
+    "inReplyTo": null,
+    "steps": [
+     "go_right/curious/away"
+    ],
+    "note": "wander from home (go_right)",
+    "place": "right"
+   },
+   {
+    "atMs": 550000,
+    "inReplyTo": null,
+    "steps": [
+     "go_home/curious/away"
+    ],
+    "note": "wander from right (go_home)",
+    "place": "home"
+   },
+   {
+    "atMs": 735000,
+    "inReplyTo": null,
+    "steps": [
+     "go_back/curious/away"
+    ],
+    "note": "wander from home (go_back)",
+    "place": "back"
+   },
+   {
+    "atMs": 865000,
+    "inReplyTo": null,
+    "steps": [
+     "go_home/curious/away"
+    ],
+    "note": "wander from back (go_home)",
+    "place": "home"
+   },
+   {
+    "atMs": 1040000,
+    "inReplyTo": null,
+    "steps": [
+     "go_left/curious/away"
+    ],
+    "note": "wander from home (go_left)",
+    "place": "left"
+   },
+   {
+    "atMs": 1160000,
+    "inReplyTo": null,
+    "steps": [
+     "go_back/curious/away"
+    ],
+    "note": "wander from left (go_back)",
+    "place": "back"
+   },
+   {
+    "atMs": 1315000,
+    "inReplyTo": null,
+    "steps": [
+     "go_home/curious/away"
+    ],
+    "note": "wander from back (go_home)",
+    "place": "home"
+   },
+   {
+    "atMs": 1585000,
+    "inReplyTo": null,
+    "steps": [
+     "go_back/curious/away"
+    ],
+    "note": "wander from home (go_back)",
+    "place": "back"
+   },
+   {
+    "atMs": 1720000,
+    "inReplyTo": null,
+    "steps": [
+     "go_home/curious/away"
+    ],
+    "note": "wander from back (go_home)",
+    "place": "home"
+   },
+   {
+    "atMs": 2790000,
+    "inReplyTo": null,
+    "steps": [
+     "head_tilt/sleepy/away+300"
+    ],
+    "note": "a small gesture where it sits",
+    "place": "home"
+   },
+   {
+    "atMs": 3650000,
+    "inReplyTo": null,
+    "steps": [
+     "go_right/sleepy/away+300"
+    ],
+    "note": "wander from home (go_right)",
+    "place": "right"
+   },
+   {
+    "atMs": 4220000,
+    "inReplyTo": null,
+    "steps": [
+     "go_home/sleepy/away+300"
+    ],
+    "note": "wander from right (go_home)",
+    "place": "home"
+   },
+   {
+    "atMs": 5320000,
+    "inReplyTo": null,
+    "steps": [
+     "stretch/sleepy/away+300"
+    ],
+    "note": "a small gesture where it sits",
+    "place": "home"
+   },
+   {
+    "atMs": 6420000,
+    "inReplyTo": null,
+    "steps": [
+     "look_around/sleepy/away+300"
+    ],
+    "note": "a small gesture where it sits",
+    "place": "home"
+   }
+  ],
+  "lively hour": [
+   {
+    "atMs": 165000,
+    "inReplyTo": null,
+    "steps": [
+     "float/playful/away"
+    ],
+    "note": "a playful float",
+    "place": "home"
+   },
+   {
+    "atMs": 250000,
+    "inReplyTo": null,
+    "steps": [
+     "float/playful/away"
+    ],
+    "note": "a playful float",
+    "place": "home"
+   },
+   {
+    "atMs": 370000,
+    "inReplyTo": null,
+    "steps": [
+     "leave_left/playful/away"
+    ],
+    "note": "out through the left wall",
+    "place": "away"
+   },
+   {
+    "atMs": 520000,
+    "inReplyTo": null,
+    "steps": [
+     "enter_right/curious/away"
+    ],
+    "note": "back from away (roam) by enter_right",
+    "place": "home"
+   },
+   {
+    "atMs": 645000,
+    "inReplyTo": null,
+    "steps": [
+     "go_right/curious/away"
+    ],
+    "note": "wander from home (go_right)",
+    "place": "right"
+   },
+   {
+    "atMs": 700000,
+    "inReplyTo": null,
+    "steps": [
+     "float/playful/away"
+    ],
+    "note": "a playful float",
+    "place": "right"
+   },
+   {
+    "atMs": 750000,
+    "inReplyTo": null,
+    "steps": [
+     "leave_right/playful/away"
+    ],
+    "note": "out through the right wall",
+    "place": "away"
+   },
+   {
+    "atMs": 875000,
+    "inReplyTo": null,
+    "steps": [
+     "enter_left/curious/away"
+    ],
+    "note": "back from away (roam) by enter_left",
+    "place": "home"
+   },
+   {
+    "atMs": 1015000,
+    "inReplyTo": null,
+    "steps": [
+     "float/playful/away"
+    ],
+    "note": "a playful float",
+    "place": "home"
+   },
+   {
+    "atMs": 1120000,
+    "inReplyTo": null,
+    "steps": [
+     "float/playful/away"
+    ],
+    "note": "a playful float",
+    "place": "home"
+   },
+   {
+    "atMs": 1205000,
+    "inReplyTo": null,
+    "steps": [
+     "leave_left/playful/away"
+    ],
+    "note": "out through the left wall",
+    "place": "away"
+   },
+   {
+    "atMs": 1280000,
+    "inReplyTo": null,
+    "steps": [
+     "enter_left/curious/away"
+    ],
+    "note": "back from away (roam) by enter_left",
+    "place": "home"
+   },
+   {
+    "atMs": 1395000,
+    "inReplyTo": null,
+    "steps": [
+     "go_left/curious/away"
+    ],
+    "note": "wander from home (go_left)",
+    "place": "left"
+   },
+   {
+    "atMs": 1440000,
+    "inReplyTo": null,
+    "steps": [
+     "leave_left/playful/away"
+    ],
+    "note": "out through the left wall",
+    "place": "away"
+   },
+   {
+    "atMs": 1570000,
+    "inReplyTo": null,
+    "steps": [
+     "enter_left/curious/away"
+    ],
+    "note": "back from away (roam) by enter_left",
+    "place": "home"
+   },
+   {
+    "atMs": 1680000,
+    "inReplyTo": null,
+    "steps": [
+     "go_back/curious/away"
+    ],
+    "note": "wander from home (go_back)",
+    "place": "back"
+   },
+   {
+    "atMs": 1745000,
+    "inReplyTo": null,
+    "steps": [
+     "go_home/curious/away"
+    ],
+    "note": "wander from back (go_home)",
+    "place": "home"
+   },
+   {
+    "atMs": 1860000,
+    "inReplyTo": null,
+    "steps": [
+     "float/playful/away"
+    ],
+    "note": "a playful float",
+    "place": "home"
+   },
+   {
+    "atMs": 1970000,
+    "inReplyTo": null,
+    "steps": [
+     "go_back/curious/away"
+    ],
+    "note": "wander from home (go_back)",
+    "place": "back"
+   },
+   {
+    "atMs": 2030000,
+    "inReplyTo": null,
+    "steps": [
+     "go_home/curious/away"
+    ],
+    "note": "wander from back (go_home)",
+    "place": "home"
+   },
+   {
+    "atMs": 2145000,
+    "inReplyTo": null,
+    "steps": [
+     "leave_right/playful/away"
+    ],
+    "note": "out through the right wall",
+    "place": "away"
+   },
+   {
+    "atMs": 2270000,
+    "inReplyTo": null,
+    "steps": [
+     "enter_left/curious/away"
+    ],
+    "note": "back from away (roam) by enter_left",
+    "place": "home"
+   },
+   {
+    "atMs": 2380000,
+    "inReplyTo": null,
+    "steps": [
+     "go_back/curious/away"
+    ],
+    "note": "wander from home (go_back)",
+    "place": "back"
+   },
+   {
+    "atMs": 2455000,
+    "inReplyTo": null,
+    "steps": [
+     "stretch/playful/away"
+    ],
+    "note": "a small gesture where it sits",
+    "place": "back"
+   },
+   {
+    "atMs": 2510000,
+    "inReplyTo": null,
+    "steps": [
+     "go_left/curious/away"
+    ],
+    "note": "wander from back (go_left)",
+    "place": "left"
+   },
+   {
+    "atMs": 2585000,
+    "inReplyTo": null,
+    "steps": [
+     "float/playful/away"
+    ],
+    "note": "a playful float",
+    "place": "left"
+   },
+   {
+    "atMs": 2625000,
+    "inReplyTo": null,
+    "steps": [
+     "leave_left/playful/away"
+    ],
+    "note": "out through the left wall",
+    "place": "away"
+   },
+   {
+    "atMs": 2700000,
+    "inReplyTo": null,
+    "steps": [
+     "enter_right/curious/away"
+    ],
+    "note": "back from away (roam) by enter_right",
+    "place": "home"
+   },
+   {
+    "atMs": 2845000,
+    "inReplyTo": null,
+    "steps": [
+     "leave_right/playful/away"
+    ],
+    "note": "out through the right wall",
+    "place": "away"
+   },
+   {
+    "atMs": 2985000,
+    "inReplyTo": null,
+    "steps": [
+     "enter_left/curious/away"
+    ],
+    "note": "back from away (roam) by enter_left",
+    "place": "home"
+   },
+   {
+    "atMs": 3130000,
+    "inReplyTo": null,
+    "steps": [
+     "head_tilt/curious/away"
+    ],
+    "note": "a small gesture where it sits",
+    "place": "home"
+   },
+   {
+    "atMs": 3245000,
+    "inReplyTo": null,
+    "steps": [
+     "leave_left/playful/away"
+    ],
+    "note": "out through the left wall",
+    "place": "away"
+   },
+   {
+    "atMs": 3385000,
+    "inReplyTo": null,
+    "steps": [
+     "enter_right/curious/away"
+    ],
+    "note": "back from away (roam) by enter_right",
+    "place": "home"
+   },
+   {
+    "atMs": 3520000,
+    "inReplyTo": null,
+    "steps": [
+     "stretch/playful/away"
+    ],
+    "note": "a small gesture where it sits",
+    "place": "home"
+   }
+  ],
+  "an hour of sounds in an empty room": [
+   {
+    "atMs": 30000,
+    "inReplyTo": "sound",
+    "steps": [
+     "head_tilt/curious/viewer"
+    ],
+    "note": "",
+    "place": "home"
+   },
+   {
+    "atMs": 600000,
+    "inReplyTo": "sound",
+    "steps": [
+     "head_tilt/curious/away",
+     "look_around/curious/away+400"
+    ],
+    "note": "",
+    "place": "home"
+   },
+   {
+    "atMs": 750000,
+    "inReplyTo": "sound",
+    "steps": [
+     "acknowledge/curious/viewer"
+    ],
+    "note": "",
+    "place": "home"
+   },
+   {
+    "atMs": 1207000,
+    "inReplyTo": "sound",
+    "steps": [
+     "look_around/curious/away",
+     "head_tilt/calm/away+250"
+    ],
+    "note": "",
+    "place": "home"
+   },
+   {
+    "atMs": 1470000,
+    "inReplyTo": "sound",
+    "steps": [
+     "head_tilt/curious/viewer"
+    ],
+    "note": "",
+    "place": "home"
+   },
+   {
+    "atMs": 1500000,
+    "inReplyTo": "sound",
+    "steps": [
+     "look_around/curious/away"
+    ],
+    "note": "",
+    "place": "home"
+   },
+   {
+    "atMs": 1803000,
+    "inReplyTo": "person_left",
+    "steps": [
+     "head_tilt/calm/away",
+     "idle/calm/away+500"
+    ],
+    "note": "",
+    "place": "home"
+   },
+   {
+    "atMs": 2190000,
+    "inReplyTo": "sound",
+    "steps": [
+     "acknowledge/curious/viewer"
+    ],
+    "note": "",
+    "place": "home"
+   },
+   {
+    "atMs": 2401000,
+    "inReplyTo": "sound",
+    "steps": [
+     "startle/wary/away",
+     "leave_left/wary/away+300"
+    ],
+    "note": "",
+    "place": "away"
+   },
+   {
+    "atMs": 2475000,
+    "inReplyTo": null,
+    "steps": [
+     "peek/wary/viewer",
+     "look_around/wary/away+400"
+    ],
+    "note": "back from away (fright) by peek",
+    "place": "left"
+   },
+   {
+    "atMs": 2910000,
+    "inReplyTo": "sound",
+    "steps": [
+     "go_home/curious/viewer",
+     "head_tilt/curious/viewer+250"
+    ],
+    "note": "",
+    "place": "home"
+   },
+   {
+    "atMs": 3002000,
+    "inReplyTo": "heard",
+    "steps": [
+     "acknowledge/curious/viewer"
+    ],
+    "note": "",
+    "place": "home"
+   }
+  ]
+ }
+}

@@ -1,0 +1,871 @@
+diff --git a/lkg-player/src/play_request.h b/lkg-player/src/play_request.h
+new file mode 100644
+index 0000000..34d2384
+--- /dev/null
++++ b/lkg-player/src/play_request.h
+@@ -0,0 +1,530 @@
++/* Play requests (patch 0006): $XDG_RUNTIME_DIR/lkg-play and lkg-playing.
++ *
++ * lkg-play is written by the Apple Home helper on the Go and read by the player
++ * about four times a second, then removed. Only its first line counts:
++ *   play <first> <from> <to>   start <first> now, then stay within <from>..<to>
++ *   all <first>                start <first> now, the round unlocked
++ *   all                        the round unlocked, from the clip playing
++ *   pause                      the user's pause, as the play/pause button makes it
++ *   resume                     and back
++ * A name is a media file's name as the menu lists it: the last part of a
++ * playlist entry, without the ".json" the menu adds to it ("04-weather.mp4";
++ * "04-weather.mp4.json" is accepted too). Names are separated by one space. A
++ * name may itself contain spaces: the request is split where every part is a
++ * name in the playlist, and refused if no split fits, or more than one does.
++ *
++ * lkg-playing is written by the player at its start and at every change of
++ * clip, pause or hold: "<name> playing|paused all|held\n". The last two words
++ * are the state, so a name with spaces in it reads back unambiguously.
++ *
++ * Writers replace either file whole: a hidden temporary file in the same folder,
++ * then a rename. The player takes lkg-play by renaming it away before reading
++ * it, so a request written while it reads is not lost.
++ *
++ * Kept free of DRM and GStreamer so it can be tested on its own (go-player/test/). */
++#ifndef LKG_PLAY_REQUEST_H
++#define LKG_PLAY_REQUEST_H
++
++#include "screen_state.h"
++
++#include <errno.h>
++#include <fcntl.h>
++#include <limits.h>
++#include <stdio.h>
++#include <string.h>
++#include <sys/stat.h>
++#include <sys/types.h>
++#include <unistd.h>
++
++#define PLAY_REQUEST_NAME "lkg-play"
++#define PLAY_STATE_NAME "lkg-playing"
++#define PLAY_REQUEST_LIMIT 1024   /* bytes read; a first line this long or longer is refused */
++#define PLAY_CHECK_SECONDS 0.25
++#define PLAY_NO_INDEX ((size_t)-1)
++
++/* What a look at lkg-play found. */
++enum {
++    PLAY_FILE_NONE = 0,      /* no file */
++    PLAY_FILE_READ,          /* read (at most PLAY_REQUEST_LIMIT bytes) and removed */
++    PLAY_FILE_FOLDER,        /* a folder: left where it is */
++    PLAY_FILE_NOT_REGULAR,   /* a FIFO, socket or device (or a link to one): not read, removed */
++    PLAY_FILE_UNREADABLE,    /* could not be opened or read: removed */
++    PLAY_FILE_TOO_LONG       /* no line end in the first PLAY_REQUEST_LIMIT bytes: removed */
++};
++
++/* What was found at the start: a file left from before is removed, not obeyed. */
++enum {
++    PLAY_STALE_NONE = 0,
++    PLAY_STALE_REMOVED,
++    PLAY_STALE_FOLDER,
++    PLAY_STALE_FAILED
++};
++
++enum {
++    PLAY_REQUEST_PLAY = 1,   /* play <first> <from> <to> */
++    PLAY_REQUEST_ALL_FROM,   /* all <first> */
++    PLAY_REQUEST_ALL,        /* all */
++    PLAY_REQUEST_PAUSE,
++    PLAY_REQUEST_RESUME
++};
++
++typedef struct {
++    int kind;
++    size_t first;
++    size_t from;
++    size_t to;
++    const char *reason;      /* why it was refused */
++} PlayRequest;
++
++/* The round is held within from..to (playlist indices; from > to wraps past the
++   end of the list), or not held. */
++typedef struct {
++    int held;
++    size_t from;
++    size_t to;
++} PlayHold;
++
++/* A playlist entry's name (see play_entry_name), looked up once at the start. */
++typedef struct {
++    const char *name;
++    size_t length;
++} PlayName;
++
++/* What the slideshow does for a request. */
++typedef struct {
++    int jump;                /* 1: change to clip `target`, as the previous/next buttons change */
++    size_t target;
++    int pause;               /* -1: as it is; 0: playing; 1: the user's pause */
++} PlayAction;
++
++/* The name a playlist entry is known by: its last part, without a final ".json". */
++static inline const char *play_entry_name(const char *entry, size_t *length)
++{
++    const char *slash = strrchr(entry, '/');
++    const char *name = slash ? slash + 1 : entry;
++    size_t n = strlen(name);
++    if (n > 5 && memcmp(name + n - 5, ".json", 5) == 0)
++        n -= 5;
++    *length = n;
++    return name;
++}
++
++/* The names of the playlist's entries, into names (count of them). */
++static inline void play_names_fill(PlayName *names, char *const *entries, size_t count)
++{
++    size_t i;
++    for (i = 0; i < count; ++i)
++        names[i].name = play_entry_name(entries[i], &names[i].length);
++}
++
++/* The index of the first entry called name (length bytes; also accepted with
++   ".json" after it), or PLAY_NO_INDEX. */
++static inline size_t play_find(const PlayName *names, size_t count, const char *name,
++                               size_t length)
++{
++    size_t pass;
++    size_t i;
++    for (pass = 0; pass < 2; ++pass) {
++        if (pass == 1) {
++            if (length <= 5 || memcmp(name + length - 5, ".json", 5) != 0)
++                break;
++            length -= 5;
++        }
++        if (!length)
++            break;
++        for (i = 0; i < count; ++i)
++            if (names[i].length == length && memcmp(names[i].name, name, length) == 0)
++                return i;
++    }
++    return PLAY_NO_INDEX;
++}
++
++/* Splits text into three names in the playlist, separated by single spaces.
++   0: no split fits; 1: one does (indices in a, b, c); 2: more than one does. */
++static inline int play_split3(const char *text, size_t length, const PlayName *names,
++                              size_t count, size_t *a, size_t *b, size_t *c)
++{
++    int fits = 0;
++    size_t longest = 0;
++    size_t i;
++    size_t j;
++    for (i = 0; i < count; ++i)
++        if (names[i].length > longest)
++            longest = names[i].length;
++    longest += 5;   /* a name may be given with ".json" */
++    /* A name is at least one byte and at most `longest`: the first space at 1 ..
++       length - 4, the second at least two after it and at most at length - 2. */
++    for (i = 1; i + 4 <= length && i <= longest; ++i) {
++        size_t x;
++        if (text[i] != ' ')
++            continue;
++        x = play_find(names, count, text, i);
++        if (x == PLAY_NO_INDEX)
++            continue;
++        j = i + 2;
++        if (length > longest + 1 && j < length - longest - 1)
++            j = length - longest - 1;      /* the third name is at most `longest` */
++        for (; j + 2 <= length && j - i - 1 <= longest; ++j) {
++            size_t y;
++            size_t z;
++            if (text[j] != ' ')
++                continue;
++            y = play_find(names, count, text + i + 1, j - i - 1);
++            if (y == PLAY_NO_INDEX)
++                continue;
++            z = play_find(names, count, text + j + 1, length - j - 1);
++            if (z == PLAY_NO_INDEX)
++                continue;
++            if (fits && (x != *a || y != *b || z != *c))
++                return 2;
++            *a = x;
++            *b = y;
++            *c = z;
++            fits = 1;
++        }
++    }
++    return fits;
++}
++
++static inline int play_blank(char c)
++{
++    return c == ' ' || c == '\t';
++}
++
++static inline int play_word_is(const char *text, size_t length, const char *word)
++{
++    return strlen(word) == length && memcmp(text, word, length) == 0;
++}
++
++/* Reads one request from text (the file's bytes, length of them), with names
++   looked up in the playlist's names (play_names_fill). 0 and *out filled in; -1 with
++   out->reason set when it is refused. */
++static inline int play_request_parse(const char *text, size_t length, const PlayName *names,
++                                     size_t count, PlayRequest *out)
++{
++    size_t end = 0;
++    size_t start = 0;
++    size_t verb_end;
++    size_t rest;
++    size_t rest_length;
++    size_t lead = 0;
++    size_t trimmed;
++    memset(out, 0, sizeof(*out));
++    out->first = out->from = out->to = PLAY_NO_INDEX;
++    /* The first line only; a NUL byte in it is refused (no file name has one). */
++    while (end < length && text[end] != '\n') {
++        if (text[end] == '\0') {
++            out->reason = "a NUL byte in it";
++            return -1;
++        }
++        ++end;
++    }
++    if (end > 0 && text[end - 1] == '\r')
++        --end;
++    while (start < end && play_blank(text[start]))
++        ++start;
++    if (start == end) {
++        out->reason = "empty";
++        return -1;
++    }
++    verb_end = start;
++    while (verb_end < end && !play_blank(text[verb_end]))
++        ++verb_end;
++    rest = verb_end < end ? verb_end + 1 : end;   /* one separator after the word */
++    rest_length = end - rest;
++    /* The same text without blanks at its ends, tried when the exact text fits nothing. */
++    while (lead < rest_length && play_blank(text[rest + lead]))
++        ++lead;
++    trimmed = rest_length;
++    while (trimmed > lead && play_blank(text[rest + trimmed - 1]))
++        --trimmed;
++    trimmed -= lead;
++
++    if (play_word_is(text + start, verb_end - start, "pause") ||
++        play_word_is(text + start, verb_end - start, "resume")) {
++        if (trimmed) {
++            out->reason = "words after pause or resume";
++            return -1;
++        }
++        out->kind = text[start] == 'p' ? PLAY_REQUEST_PAUSE : PLAY_REQUEST_RESUME;
++        return 0;
++    }
++    if (play_word_is(text + start, verb_end - start, "all")) {
++        if (!trimmed) {
++            out->kind = PLAY_REQUEST_ALL;
++            return 0;
++        }
++        out->first = play_find(names, count, text + rest, rest_length);
++        if (out->first == PLAY_NO_INDEX)
++            out->first = play_find(names, count, text + rest + lead, trimmed);
++        if (out->first == PLAY_NO_INDEX) {
++            out->reason = "not a name in the playlist";
++            return -1;
++        }
++        out->kind = PLAY_REQUEST_ALL_FROM;
++        return 0;
++    }
++    if (play_word_is(text + start, verb_end - start, "play")) {
++        int fits = play_split3(text + rest, rest_length, names, count,
++                               &out->first, &out->from, &out->to);
++        if (!fits && (lead || trimmed != rest_length))
++            fits = play_split3(text + rest + lead, trimmed, names, count,
++                               &out->first, &out->from, &out->to);
++        if (fits != 1) {
++            out->first = out->from = out->to = PLAY_NO_INDEX;
++            out->reason = fits ? "the names can be read more than one way" :
++                                 "not three names in the playlist";
++            return -1;
++        }
++        out->kind = PLAY_REQUEST_PLAY;
++        return 0;
++    }
++    out->reason = "unknown word";
++    return -1;
++}
++
++/* Whether index lies within the held range (from > to wraps past the end). */
++static inline int play_in_range(const PlayHold *hold, size_t index)
++{
++    if (hold->from <= hold->to)
++        return index >= hold->from && index <= hold->to;
++    return index >= hold->from || index <= hold->to;
++}
++
++/* The clip after index once it has ended (all its repeats): the next in the
++   list, or, while held, the range's first clip after its last one (or after a
++   clip outside the range, such as a view's arriving clip). */
++static inline size_t play_next_index(const PlayHold *hold, size_t index, size_t count)
++{
++    if (!count)
++        return 0;
++    if (hold->held && hold->from < count && hold->to < count &&
++        (index == hold->to || !play_in_range(hold, index)))
++        return hold->from;
++    return (index + 1) % count;
++}
++
++/* Carries out a request's effect on the hold and says what the slideshow must do.
++   index is the clip playing (or being prepared); current_ok is 0 when that clip
++   failed to load, so that naming it loads it again. A request naming the clip
++   already playing does not load it again: it goes on from where it is. */
++static inline void play_request_apply(const PlayRequest *request, PlayHold *hold,
++                                      size_t index, int current_ok, PlayAction *action)
++{
++    action->jump = 0;
++    action->target = index;
++    action->pause = -1;
++    switch (request->kind) {
++    case PLAY_REQUEST_PLAY:
++        hold->held = 1;
++        hold->from = request->from;
++        hold->to = request->to;
++        action->pause = 0;
++        if (request->first != index || !current_ok) {
++            action->jump = 1;
++            action->target = request->first;
++        }
++        break;
++    case PLAY_REQUEST_ALL_FROM:
++        hold->held = 0;
++        action->pause = 0;
++        if (request->first != index || !current_ok) {
++            action->jump = 1;
++            action->target = request->first;
++        }
++        break;
++    case PLAY_REQUEST_ALL:
++        hold->held = 0;
++        break;
++    case PLAY_REQUEST_PAUSE:
++        action->pause = 1;
++        break;
++    case PLAY_REQUEST_RESUME:
++        action->pause = 0;
++        break;
++    default:
++        break;
++    }
++}
++
++/* When the user's pause starts counting (for the clock moved on at resume):
++   now, or while the screen is dark (0004) the moment the dark began holding the
++   clip, the later of going dark and the clip's start, because the dark has held
++   it since then. */
++static inline double play_pause_start(int dark, double dark_started, double clip_started,
++                                      double now)
++{
++    if (!dark)
++        return now;
++    return clip_started > dark_started ? clip_started : dark_started;
++}
++
++/* Looks at dir/lkg-play once. A regular file (or a link to one) is renamed to a
++   hidden name of this process, read (at most size bytes) and removed; a FIFO is
++   opened without blocking and never read. Anything else at the name but a
++   folder is removed too. Never blocks and never reads more than size bytes. */
++static inline int play_file_take(const char *dir, char *text, size_t size, size_t *length)
++{
++    char path[PATH_MAX];
++    char taken[PATH_MAX];
++    char taken_name[64];
++    struct stat status;
++    size_t done = 0;
++    int result;
++    int fd;
++    *length = 0;
++    snprintf(taken_name, sizeof(taken_name), "." PLAY_REQUEST_NAME ".%ld.taken",
++             (long)getpid());
++    if (screen_state_join(path, sizeof(path), dir, PLAY_REQUEST_NAME) != 0 ||
++        screen_state_join(taken, sizeof(taken), dir, taken_name) != 0)
++        return PLAY_FILE_NONE;
++    if (lstat(path, &status) != 0)
++        return PLAY_FILE_NONE;
++    if (S_ISDIR(status.st_mode))
++        return PLAY_FILE_FOLDER;
++    if (rename(path, taken) != 0) {
++        if (errno == ENOENT)
++            return PLAY_FILE_NONE;
++        (void)unlink(path);
++        return PLAY_FILE_UNREADABLE;
++    }
++    fd = open(taken, O_RDONLY | O_NONBLOCK | O_CLOEXEC | O_NOCTTY);
++    if (fd < 0) {
++        result = PLAY_FILE_UNREADABLE;
++    } else if (fstat(fd, &status) != 0 || !S_ISREG(status.st_mode)) {
++        result = PLAY_FILE_NOT_REGULAR;
++    } else {
++        result = PLAY_FILE_READ;
++        while (done < size) {
++            ssize_t count = read(fd, text + done, size - done);
++            if (count < 0 && errno == EINTR)
++                continue;
++            if (count < 0) {
++                result = PLAY_FILE_UNREADABLE;
++                break;
++            }
++            if (count == 0)
++                break;
++            done += (size_t)count;
++        }
++        if (result == PLAY_FILE_READ && done == size && !memchr(text, '\n', size))
++            result = PLAY_FILE_TOO_LONG;
++    }
++    if (fd >= 0)
++        close(fd);
++    if (unlink(taken) != 0)
++        (void)rmdir(taken);   /* only if a folder slipped in since the look */
++    *length = result == PLAY_FILE_READ ? done : 0;
++    return result;
++}
++
++/* At the start: removes dir/lkg-play left from before (not obeyed). */
++static inline int play_file_remove_stale(const char *dir)
++{
++    char path[PATH_MAX];
++    struct stat status;
++    if (screen_state_join(path, sizeof(path), dir, PLAY_REQUEST_NAME) != 0 ||
++        lstat(path, &status) != 0)
++        return PLAY_STALE_NONE;
++    if (S_ISDIR(status.st_mode))
++        return PLAY_STALE_FOLDER;
++    return unlink(path) == 0 ? PLAY_STALE_REMOVED : PLAY_STALE_FAILED;
++}
++
++/* The state line: "<name> playing|paused all|held\n". Its length, or -1 if it
++   does not fit in size. */
++static inline int play_state_format(char *out, size_t size, const char *name,
++                                    size_t name_length, int paused, int held)
++{
++    int written;
++    if (name_length > INT_MAX)
++        return -1;
++    written = snprintf(out, size, "%.*s %s %s\n", (int)name_length, name,
++                       paused ? "paused" : "playing", held ? "held" : "all");
++    if (written < 0 || (size_t)written >= size)
++        return -1;
++    return written;
++}
++
++/* Replaces dir/lkg-playing with the state line: written to a hidden temporary
++   file in the same folder, then renamed over it, so a reader sees the old or the
++   new line, never a part. 0 on success; -1 on failure, leaving nothing behind. */
++static inline int play_state_write(const char *dir, const char *name, size_t name_length,
++                                   int paused, int held)
++{
++    char text[PATH_MAX + 32];
++    char path[PATH_MAX];
++    char temporary_name[64];
++    char temporary[PATH_MAX];
++    size_t done = 0;
++    int length = play_state_format(text, sizeof(text), name, name_length, paused, held);
++    int fd;
++    int saved;
++    snprintf(temporary_name, sizeof(temporary_name), "." PLAY_STATE_NAME ".%ld.tmp",
++             (long)getpid());
++    if (length < 0 ||
++        screen_state_join(path, sizeof(path), dir, PLAY_STATE_NAME) != 0 ||
++        screen_state_join(temporary, sizeof(temporary), dir, temporary_name) != 0) {
++        errno = ENAMETOOLONG;
++        return -1;
++    }
++    fd = open(temporary, O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC | O_NOFOLLOW, 0644);
++    if (fd < 0 && errno == EEXIST) {
++        /* Left by an earlier process with the same pid. */
++        unlink(temporary);
++        fd = open(temporary, O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC | O_NOFOLLOW, 0644);
++    }
++    if (fd < 0)
++        return -1;
++    while (done < (size_t)length) {
++        ssize_t count = write(fd, text + done, (size_t)length - done);
++        if (count < 0 && errno == EINTR)
++            continue;
++        if (count <= 0)
++            goto fail;
++        done += (size_t)count;
++    }
++    if (close(fd) != 0) {
++        fd = -1;
++        goto fail;
++    }
++    fd = -1;
++    if (rename(temporary, path) != 0)
++        goto fail;
++    return 0;
++
++fail:
++    saved = errno;
++    if (fd >= 0)
++        close(fd);
++    unlink(temporary);
++    errno = saved ? saved : EIO;
++    return -1;
++}
++
++/* A request as it may go into the log: its first line (without the line end),
++   at most size - 1 bytes, cut with "...", control bytes shown as '?'. */
++static inline void play_log_text(const char *text, size_t length, char *out, size_t size)
++{
++    size_t end = 0;
++    size_t i;
++    size_t n = 0;
++    if (!size)
++        return;
++    while (end < length && text[end] != '\n')
++        ++end;
++    if (end > 0 && text[end - 1] == '\r')
++        --end;
++    for (i = 0; i < end && n + 1 < size; ++i) {
++        unsigned char c = (unsigned char)text[i];
++        out[n++] = c < 0x20 || c == 0x7f ? '?' : (char)c;
++    }
++    if (i < end && size > 4) {
++        n = size - 4;
++        memcpy(out + n, "...", 3);
++        n += 3;
++    }
++    out[n] = '\0';
++}
++
++#endif
+diff --git a/lkg-player/src/slideshow.c b/lkg-player/src/slideshow.c
+index f7fc299..61f9b1b 100644
+--- a/lkg-player/src/slideshow.c
++++ b/lkg-player/src/slideshow.c
+@@ -1,6 +1,7 @@
+ #define _GNU_SOURCE
+ #include "player.h"
+ #include "screen_state.h"
++#include "play_request.h"
+ 
+ #include <errno.h>
+ #include <dirent.h>
+@@ -885,6 +886,154 @@ static int screen_wake(Current *current, Renderer *renderer, int paused, double
+     return apply_pause(current, renderer, paused, error, error_size) != 0 ? -1 : 0;
+ }
+ 
++/* The change of clip the menu's previous/next buttons make, also used for a play
++   request (0006): the background worker and the decoder are stopped first, then
++   the clip is loaded (or its preparing started), so no two clips' decoders are
++   ever open at once. The caller sets the index to target. -1 when the slideshow
++   must end. */
++static int change_clip(Current *current, Renderer *renderer, Worker *worker, size_t target,
++                       const char *json_path, const char *calibration_path,
++                       const char *cache_dir, double image_duration, int paused,
++                       char *error, size_t error_size)
++{
++    int load_result;
++    worker_cancel(worker);
++    decoder_stop(&current->decoder);
++    load_result = current_switch(current, renderer, json_path, calibration_path, cache_dir,
++                                 error, error_size);
++    if (load_result < 0)
++        return current_show_error(current, renderer, image_duration, error, error_size) != 0 ||
++               apply_pause(current, renderer, paused, error, error_size) != 0 ? -1 : 0;
++    if (load_result == 0) {
++        current->image_deadline = current->started + image_duration;
++        return apply_pause(current, renderer, paused, error, error_size) != 0 ? -1 : 0;
++    }
++    renderer_begin_progress(renderer, current->movie);
++    renderer_progress(renderer, 0);
++    return worker_start(worker, target, json_path, calibration_path, cache_dir,
++                        error, error_size) != 0 ? -1 : 0;
++}
++
++/* Play requests (0006): what the slideshow loop shares with the request handler. */
++typedef struct {
++    char dir[PATH_MAX];          /* $XDG_RUNTIME_DIR; empty: play requests are off */
++    PlayName *names;             /* the playlist's names, as requests give them */
++    double next_check;
++    int folder_logged;
++    PlayHold hold;
++    size_t written_index;        /* what lkg-playing says now */
++    int written_paused;
++    int written_held;
++    double write_retry;
++    int write_logged;
++} PlayControl;
++
++/* Play requests (0006): one look at lkg-play; a request found is carried out.
++   -1 when the slideshow must end (only as a failed change of clip by a button
++   ends it). */
++static int play_check_request(PlayControl *play, const Playlist *playlist, Current *current,
++                              Renderer *renderer, Worker *worker, size_t *index,
++                              int *paused, double *pause_started, double *dark_started,
++                              int manual, const char *calibration_path, const char *cache_dir,
++                              double image_duration, char *error, size_t error_size)
++{
++    char text[PLAY_REQUEST_LIMIT];
++    char shown[160];
++    size_t length = 0;
++    PlayRequest request;
++    PlayAction action;
++    int dark = renderer_screen_is_off(renderer);
++    int taken = play_file_take(play->dir, text, sizeof(text), &length);
++    if (taken == PLAY_FILE_NONE) {
++        play->folder_logged = 0;
++        return 0;
++    }
++    if (taken == PLAY_FILE_FOLDER) {
++        if (!play->folder_logged)
++            fprintf(stderr, "lkg-player: play request ignored: %s/%s is a folder\n",
++                    play->dir, PLAY_REQUEST_NAME);
++        play->folder_logged = 1;
++        return 0;
++    }
++    play->folder_logged = 0;
++    if (taken != PLAY_FILE_READ) {
++        fprintf(stderr, "lkg-player: play request ignored (%s); removed\n",
++                taken == PLAY_FILE_NOT_REGULAR ? "not a regular file" :
++                taken == PLAY_FILE_TOO_LONG ? "no line end in its first 1024 bytes" :
++                "it could not be read");
++        return 0;
++    }
++    play_log_text(text, length, shown, sizeof(shown));
++    if (play_request_parse(text, length, play->names, playlist->count, &request) != 0) {
++        fprintf(stderr, "lkg-player: play request ignored (%s): \"%s\"\n", request.reason, shown);
++        return 0;
++    }
++    if ((request.kind == PLAY_REQUEST_PAUSE || request.kind == PLAY_REQUEST_RESUME) &&
++        manual && (worker->pid > 0 || current->failed)) {
++        /* As the play/pause button is ignored then in manual mode. */
++        fprintf(stderr, "lkg-player: play request ignored (nothing to pause): \"%s\"\n", shown);
++        return 0;
++    }
++    play_request_apply(&request, &play->hold, *index,
++                       worker->pid > 0 || !current->failed, &action);
++    fprintf(stderr, "lkg-player: play request \"%s\"%s\n", shown,
++            action.jump ? ": changing clip" :
++            request.kind == PLAY_REQUEST_PLAY || request.kind == PLAY_REQUEST_ALL_FROM ?
++            ": that clip is playing already" : "");
++    play->written_index = PLAY_NO_INDEX;   /* lkg-playing is written again: done */
++    if (action.jump) {
++        *paused = 0;   /* a chosen clip plays, as in a music player */
++        *index = action.target;
++        return change_clip(current, renderer, worker, action.target,
++                           playlist->items[action.target], calibration_path, cache_dir,
++                           image_duration, *paused, error, error_size);
++    }
++    if (action.pause == 1 && !*paused) {
++        *paused = 1;
++        *pause_started = play_pause_start(dark, *dark_started, current->started,
++                                          monotonic_seconds());
++    } else if (action.pause == 0 && *paused) {
++        double now = monotonic_seconds();
++        double delay = now - *pause_started;
++        current->started += delay;
++        current->image_deadline += delay;
++        *paused = 0;
++        if (dark)
++            *dark_started = now;   /* the dark holds it from here on (0004 counts that) */
++    } else {
++        return 0;
++    }
++    return apply_pause(current, renderer, *paused, error, error_size) != 0 ? -1 : 0;
++}
++
++/* Play requests (0006): lkg-playing written again if the clip, the pause or the
++   hold changed (or a request was carried out). A failed write is logged once and
++   tried again a second later. */
++static void play_report(PlayControl *play, const Playlist *playlist, size_t index, int paused)
++{
++    double now;
++    if (!play->dir[0] || index >= playlist->count ||
++        (index == play->written_index && paused == play->written_paused &&
++         play->hold.held == play->written_held))
++        return;
++    now = monotonic_seconds();
++    if (now < play->write_retry)
++        return;
++    if (play_state_write(play->dir, play->names[index].name, play->names[index].length,
++                         paused, play->hold.held) != 0) {
++        if (!play->write_logged)
++            fprintf(stderr, "lkg-player: could not write %s/%s: %s\n", play->dir,
++                    PLAY_STATE_NAME, strerror(errno));
++        play->write_logged = 1;
++        play->write_retry = now + 1.0;
++        return;
++    }
++    play->write_logged = 0;
++    play->written_index = index;
++    play->written_paused = paused;
++    play->written_held = play->hold.held;
++}
++
+ int slideshow_run(const char *playlist_path, const char *calibration_path,
+                   const char *cache_dir, const char *drm_device, int control_fd,
+                   double image_duration, int restore_crtc, size_t start_index,
+@@ -916,16 +1065,51 @@ int slideshow_run(const char *playlist_path, const char *calibration_path,
+     int screen_wake_logged = 0;
+     double screen_next_check = 0;
+     double dark_started = 0;
++    /* Play requests (0006). */
++    PlayControl play;
+     memset(&playlist, 0, sizeof(playlist));
+     memset(&current, 0, sizeof(current));
+     memset(&worker, 0, sizeof(worker));
++    memset(&play, 0, sizeof(play));
++    play.written_index = PLAY_NO_INDEX;
+     current.decoder.fd = -1;
+     worker.fd = -1;
++    {
++        char request_path[PATH_MAX];
++        char state_path[PATH_MAX];
++        if (screen_state_join(request_path, sizeof(request_path), runtime_dir,
++                              PLAY_REQUEST_NAME) == 0 &&
++            screen_state_join(state_path, sizeof(state_path), runtime_dir,
++                              PLAY_STATE_NAME) == 0 &&
++            strlen(runtime_dir) < sizeof(play.dir)) {
++            /* A request left from before this player started is removed, not obeyed. */
++            int stale;
++            memcpy(play.dir, runtime_dir, strlen(runtime_dir) + 1);
++            stale = play_file_remove_stale(play.dir);
++            fprintf(stderr, "lkg-player: play requests read from %s, state written to %s\n",
++                    request_path, state_path);
++            if (stale == PLAY_STALE_REMOVED)
++                fprintf(stderr, "lkg-player: a play request left from before the start "
++                        "was removed, not obeyed\n");
++            else if (stale != PLAY_STALE_NONE)
++                fprintf(stderr, "lkg-player: %s could not be removed at the start\n",
++                        request_path);
++        } /* else XDG_RUNTIME_DIR unset: play requests are off (play.dir stays empty) */
++    }
+     if (playlist_load(playlist_path, &playlist, error, sizeof(error)) != 0 ||
+         config_load_calibration(calibration_path, &calibration, error, sizeof(error)) != 0)
+         goto cleanup;
+     if (start_index < playlist.count)
+         index = start_index;
++    if (play.dir[0]) {
++        play.names = calloc(playlist.count, sizeof(*play.names));
++        if (play.names) {
++            play_names_fill(play.names, playlist.items, playlist.count);
++        } else {
++            fprintf(stderr, "lkg-player: no memory for the play requests; they are off\n");
++            play.dir[0] = '\0';
++        }
++    }
+     renderer = renderer_create(drm_device, 1, 1, &direct, &calibration,
+                                6, NULL, restore_crtc, 0, error, sizeof(error));
+     if (!renderer)
+@@ -976,6 +1160,17 @@ int slideshow_run(const char *playlist_path, const char *calibration_path,
+                                  error, sizeof(error)) < 0)
+                 goto cleanup;
+         }
++        /* Play requests (0006): lkg-play about four times a second, also while
++           dark or paused; lkg-playing at every change. */
++        if (play.dir[0] && monotonic_seconds() >= play.next_check) {
++            play.next_check = monotonic_seconds() + PLAY_CHECK_SECONDS;
++            if (play_check_request(&play, &playlist, &current, renderer, &worker, &index,
++                                   &paused, &pause_started, &dark_started, manual,
++                                   calibration_path, cache_dir, image_duration,
++                                   error, sizeof(error)) < 0)
++                goto cleanup;
++        }
++        play_report(&play, &playlist, index, paused);
+         if (reported_index != index) {
+             save_current_index(playlist_path, index);
+             reported_index = index;
+@@ -1074,37 +1269,16 @@ int slideshow_run(const char *playlist_path, const char *calibration_path,
+                         size_t target = strcmp(command_input, "PREV") == 0 ?
+                             (index + 1) % playlist.count :
+                             (index + playlist.count - 1) % playlist.count;
+-                        int load_result;
++                        play.hold.held = 0;   /* 0006: a button press unlocks the round */
+                         if (target == index)
+                             continue;
+                         if (manual)
+                             paused = 0;
+-                        worker_cancel(&worker);
+-                        decoder_stop(&current.decoder);
+-                        load_result = current_switch(&current, renderer,
+-                            playlist.items[target], calibration_path, cache_dir,
+-                            error, sizeof(error));
+-                        if (load_result < 0) {
+-                            index = target;
+-                            if (current_show_error(&current, renderer, image_duration,
+-                                                   error, sizeof(error)) != 0 ||
+-                                apply_pause(&current, renderer, paused,
+-                                            error, sizeof(error)) != 0)
+-                                goto cleanup;
+-                        } else if (load_result == 0) {
+-                            index = target;
+-                            current.image_deadline = current.started + image_duration;
+-                            if (apply_pause(&current, renderer, paused,
+-                                            error, sizeof(error)) != 0)
+-                                goto cleanup;
+-                        } else {
+-                            index = target;
+-                            renderer_begin_progress(renderer, current.movie);
+-                            renderer_progress(renderer, 0);
+-                            if (worker_start(&worker, target, playlist.items[target], calibration_path,
+-                                             cache_dir, error, sizeof(error)) != 0)
+-                                goto cleanup;
+-                        }
++                        index = target;
++                        if (change_clip(&current, renderer, &worker, target,
++                                        playlist.items[target], calibration_path, cache_dir,
++                                        image_duration, paused, error, sizeof(error)) != 0)
++                            goto cleanup;
+                     }
+                 }
+             }
+@@ -1159,9 +1333,15 @@ int slideshow_run(const char *playlist_path, const char *calibration_path,
+             }
+             if (frame_result == 0) {
+                 int load_result;
+-                size_t target = (index + 1) % playlist.count;
+-                if (manual || (current.repeat > 0 ? current.plays < current.repeat :
+-                               monotonic_seconds() < current.image_deadline)) {
++                /* 0006: while held, the range's first clip follows its last. */
++                size_t target = play_next_index(&play.hold, index, playlist.count);
++                int repeat_again = manual || (current.repeat > 0 ?
++                                              current.plays < current.repeat :
++                                              monotonic_seconds() < current.image_deadline);
++                /* 0006: a held range of one clip is played again as a repeat is:
++                   rewound, not loaded again. */
++                int hold_again = !repeat_again && play.hold.held && target == index;
++                if (repeat_again || hold_again) {
+                     int restart_result;
+                     restart_result = current.decoder.hardware ?
+                         gstreamer_restart(&current.decoder) :
+@@ -1177,7 +1357,7 @@ int slideshow_run(const char *playlist_path, const char *calibration_path,
+                     }
+                     current.frame_number = 0;
+                     current.started = monotonic_seconds();
+-                    ++current.plays;
++                    current.plays = hold_again ? 1 : current.plays + 1;
+                     continue;
+                 }
+                 decoder_stop(&current.decoder);
+@@ -1220,8 +1400,15 @@ int slideshow_run(const char *playlist_path, const char *calibration_path,
+                 ++current.frame_number;
+             }
+         } else if (!manual && monotonic_seconds() >= current.image_deadline) {
+-            size_t target = (index + 1) % playlist.count;
+-            int load_result = current_switch(&current, renderer,
++            size_t target = play_next_index(&play.hold, index, playlist.count);
++            int load_result;
++            if (play.hold.held && target == index && !current.failed) {
++                /* 0006: a held still stays; nothing is loaded again. */
++                current.started = monotonic_seconds();
++                current.image_deadline = current.started + image_duration;
++                continue;
++            }
++            load_result = current_switch(&current, renderer,
+                 playlist.items[target], calibration_path, cache_dir,
+                 error, sizeof(error));
+             if (load_result < 0) {
+@@ -1264,6 +1451,7 @@ cleanup:
+     worker_cancel(&worker);
+     current_clear(&current);
+     renderer_destroy(renderer);
++    free(play.names);
+     playlist_free(&playlist);
+     return exit_code;
+ }

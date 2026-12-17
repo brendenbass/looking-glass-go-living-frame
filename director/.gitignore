@@ -1,0 +1,13 @@
+# Secrets: the owner's key lives in .env.local and must never be committed.
+.env
+.env.*
+!.env.example
+
+# Runtime data: usage ledger and memory log.
+data/
+
+# Test scratch space.
+.tmp-test/
+
+node_modules/
+*.tmp
